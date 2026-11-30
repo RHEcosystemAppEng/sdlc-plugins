@@ -24,7 +24,7 @@ index 3f2a1b4..9c8d7e6 100644
 +      }),
 +    [advisories]
 +  );
- 
+
    return (
      <Table aria-label="Advisories">
 diff --git a/src/pages/advisories/__tests__/AdvisoryTable.sorting.test.tsx b/src/pages/advisories/__tests__/AdvisoryTable.sorting.test.tsx

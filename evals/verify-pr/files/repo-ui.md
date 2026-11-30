@@ -1,3 +1,5 @@
+<!-- SYNTHETIC TEST DATA — representative repository structure for eval testing; names, URLs, and identifiers are fictional -->
+
 # Repository Structure: trustify-ui
 
 > **Eval fixture — synthetic data.** This is a representative repository structure for eval testing, not an exact mirror of any specific repository.
