@@ -742,7 +742,7 @@ description-digest-protocol. Repeat for every Task created in Step 5.
 2. **Compute the tagged digest using the script.**
 
    ```bash
-   python3 scripts/sha256-digest.py /tmp/desc-<task-key>.txt
+   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/sha256-digest.py /tmp/desc-<task-key>.txt
    ```
 
    The script auto-detects the input format (ADF JSON or markdown text) and outputs

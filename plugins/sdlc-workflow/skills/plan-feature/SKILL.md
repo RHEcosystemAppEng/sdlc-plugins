@@ -592,7 +592,7 @@ Each change still becomes a single-repository task. If the owning repository is
 absent from the **Repository Registry**, record it from the evidence and note in
 Implementation Notes that its conventions were unavailable.
 
-When a requirement from the Feature description cannot be planned due to missing inputs (no design mockups available, no target repository for that requirement's domain, insufficient specification to decompose into tasks), explicitly document it in the impact map under an "Excluded requirements" section. For each excluded requirement, state the requirement and the specific missing input that prevents planning. Do not silently omit requirements — the engineer needs to know what was excluded and why so they can provide the missing inputs. This applies to MVP and non-MVP requirements alike — any requirement that cannot be decomposed into actionable tasks should be flagged rather than silently dropped.
+When a requirement in the Feature description cannot be planned for lack of inputs — no design mockups, no target repository for its domain, or insufficient specification to decompose — document it in the impact map under an **Excluded requirements** section, naming the requirement and the specific missing input. Do not omit requirements silently: the engineer needs to know what was excluded and why so they can supply it. This applies to MVP and non-MVP requirements alike.
 
 Present the map to the user for review before proceeding to task generation.
 
@@ -1188,7 +1188,7 @@ exactly:
 2. **Compute the tagged digest using the script.**
 
    ```bash
-   python3 scripts/sha256-digest.py /tmp/desc-<task-key>.txt
+   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/sha256-digest.py /tmp/desc-<task-key>.txt
    ```
 
    The script auto-detects the input format (ADF JSON or markdown text) and outputs
