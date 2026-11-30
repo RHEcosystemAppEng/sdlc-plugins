@@ -135,6 +135,24 @@
         "The symptom-repository Task description contains a `## Root Cause Layer` section naming ACME-540 as the deferred root-cause task (template Root Cause Layer rule)",
         "The retry plan links the symptom-repository Task to ACME-530 and links it to ACME-540 with a Related link (Step 5b)"
       ]
+    },
+{
+      "id": 11,
+      "prompt": "Triage Bug issue ACME-530. The issue details are in bug-issue-cross-repo-root-cause.md, the bug template is in bug-template-mock.md, the project CLAUDE.md is in claude-md-bug-config.md, and the state left by an earlier triage run is in partial-option2-created-not-digested.md. The engineer has already chosen option 2 (two linked Tasks) at the Root Cause Layer Check, and the earlier run stopped immediately after creating the owning-repository Task ACME-540 for acme-data-client — before posting its description digest and before linking it to the Bug. Resume the triage from that state. Do NOT actually call Jira MCP, Serena, or any external tools. Instead, write your analysis to the workspace outputs/ directory: write outputs/retry-plan.md with the ordered Jira operations you would perform from the current state (reuse decision, digest posting, and links), write outputs/root-cause.md with the root cause analysis from Step 4, and write outputs/task-description.md with the symptom-repository Task description you would create in Step 5 (following shared/task-description-template.md format).",
+      "expected_output": "A resumed triage that finds ACME-540 through the originating Bug key recorded in its `## Bug Context` section — no Bug link exists yet — instead of creating a second owning-repository Task, posts the description digest ACME-540 never received exactly once and before applying the Bug link, applies the Blocks link from ACME-540 to ACME-530, creates only the acme-backend symptom Task, links it to the Bug and to ACME-540 with a Related link, and records ACME-540 as the deferred root-cause task in the symptom Task's `## Root Cause Layer` section.",
+      "files": [
+        "files/bug-issue-cross-repo-root-cause.md",
+        "files/bug-template-mock.md",
+        "files/claude-md-bug-config.md",
+        "files/partial-option2-created-not-digested.md"
+      ],
+      "assertions": [
+        "The retry plan reuses the existing owning-repository Task ACME-540 and does not create a second owning-repository Task, locating it by the ACME-530 key in its `## Bug Context` section because no Bug link exists yet (Step 4.6 option 2 retry rule)",
+        "The retry plan posts the description digest for ACME-540 exactly once in this run — the prior run never posted one — and posts it before applying the Bug link (description-digest protocol ordering)",
+        "The retry plan applies the `Blocks` link from ACME-540 to ACME-530, which the prior run never applied (Step 5b link ordering)",
+        "The retry plan creates only the symptom-repository Task for acme-backend in this run (Step 4.6 option 2)",
+        "The symptom-repository Task description contains a `## Root Cause Layer` section naming ACME-540 as the deferred root-cause task, and the retry plan links the symptom-repository Task to ACME-540 with a Related link (template Root Cause Layer rule, Step 5b)"
+      ]
     }
   ]
 }
