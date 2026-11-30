@@ -552,8 +552,11 @@ Apply the chosen option in Step 5 and record it on the Bug with a comment
   other with a `Related`/`Relates` issue link, and give the symptom-repository Task a
   [`## Root Cause Layer`](../../shared/task-description-template.md#root-cause-layer-rule)
   section that names the owning repository and the created owning-repository
-  Task key. Because each Task is linked to the Bug as soon as it exists, a retry
-  after a partial run finds and reuses it instead of creating a second one.
+  Task key. Before creating either Task, search its project for an existing Task
+  whose `## Bug Context` names this Bug and reuse it; that lookup covers a run that
+  died between creating a Task and posting its digest, when no Bug link exists yet.
+  Because each Task is linked to the Bug as soon as its digest is posted, the link
+  covers every later failure point.
 - **Option 3 — Workaround only:** the generated Task MUST contain a
   `## Root Cause Layer` section with:
   - `Root cause owned by: <owning-repository> / <layer>`

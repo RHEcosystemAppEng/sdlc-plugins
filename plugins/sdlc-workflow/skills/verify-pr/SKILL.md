@@ -718,8 +718,9 @@ jira.create_issue_link(type="Relates", inwardIssue=<cross-repo-task-id>, outward
 
 **Sandbox mode:** use the Step 7b `create_root_cause_task` + `create_link` pattern
 (`xrepo-N`, `link_type: "Related"`); set `project` when the owning repository's Jira
-project differs from `JIRA_PROJECT_KEY`. Reference the Task in replies and reports as
-`{{xrepo-N.key}}`/`{{xrepo-N.url}}`, never a literal placeholder.
+project differs from `JIRA_PROJECT_KEY`, and say so in the report when Project
+Configuration maps none. Reference the Task as `{{xrepo-N.key}}`/`{{xrepo-N.url}}`,
+never a literal placeholder.
 
 #### CI failure sub-tasks
 
