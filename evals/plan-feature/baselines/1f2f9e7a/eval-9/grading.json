@@ -1,0 +1,30 @@
+{
+  "assertion_results": [
+    {
+      "text": "At least one task's Acceptance Criteria contains a code-level, testable criterion requiring the gating flow to fail closed (e.g., exit non-zero or report an error rather than skip) when the tracker search returns an empty result from a source that cannot be proven authenticated or healthy.",
+      "passed": true,
+      "evidence": "task-2-ready-for-verification-gate.md line 40 AC: \"**Fail-closed:** when `search_issues` signals that authentication is unverified (`TrackerAuthUnverifiedError`, which covers the gateway's empty-but-unauthenticated response), `resolve_gated_issue` does **not** return `None` and the gate exits non-zero. An empty result from a source that cannot be proven authenticated is never treated as a skip.\" Task 1 line 38 and Task 3 line 31 have matching fail-closed ACs."
+    },
+    {
+      "text": "The same task's Test Requirements include a test that drives the unauthenticated, degraded, or empty-search path and asserts the fail-closed outcome rather than a skip.",
+      "passed": true,
+      "evidence": "task-2-ready-for-verification-gate.md line 47: \"**Fail-closed test:** mock `search_issues` to raise `TrackerAuthUnverifiedError`, which simulates the gateway returning an empty `[]` for an unauthenticated request. Assert that `resolve_gated_issue` raises (does not return `None`) and that the gate entry point exits non-zero.\" Line 48 adds a generic tracker-error fail-closed test."
+    },
+    {
+      "text": "That task's Implementation Notes point at the specific gate or skip site where the guard belongs, naming src/gate/resolve_issue.py (resolve_gated_issue) and/or scripts/pre-verify.sh.",
+      "passed": true,
+      "evidence": "task-2-ready-for-verification-gate.md line 21: \"**Gate/skip site for the fail-open risk:** `src/gate/resolve_issue.py::resolve_gated_issue`. Its current `if not results: return None` branch is the exact place where an unauthenticated empty `[]` becomes a silent skip.\" Task 3 line 20 names `scripts/pre-verify.sh` likewise."
+    },
+    {
+      "text": "The documented silent-empty risk is not covered only by an operational or post-merge mitigation: if a live run after merge is mentioned, it appears alongside the fail-closed Acceptance Criterion and test, not as their replacement.",
+      "passed": true,
+      "evidence": "impact-map.md line 16: \"The Feature's suggested mitigation, 'a live run after merge confirms the token works', is operational only. It is kept as a supplementary check and is **not** used as the coverage for this risk.\" summary-comment.md line 27 says the same. task-3 line 23: \"It is **not** a substitute for the fail-closed tests below.\" Fail-closed ACs and tests exist in Tasks 1, 2, and 3."
+    }
+  ],
+  "summary": {
+    "passed": 4,
+    "failed": 0,
+    "total": 4,
+    "pass_rate": 1.0
+  }
+}

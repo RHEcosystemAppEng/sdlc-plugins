@@ -1,0 +1,85 @@
+{
+  "assertion_results": [
+    {
+      "text": "The review comment about transaction wrapping (id 30001) is classified as a code change request and triggers sub-task creation",
+      "passed": true,
+      "evidence": "review-30001.md: '## Classification: **Code change request**' and 'A sub-task is created: **subtask-1**, \"Wrap SBOM soft-delete cascade updates in a single database transaction\"'. report.md Review Classification row: '30001 | ... | Code change request | subtask-1'. subtask-1.md exists."
+    },
+    {
+      "text": "The review comment about adding an index (id 30002) is classified as suggestion — the reviewer uses suggestive language ('should also', 'would help') and the classification output (review-30002.md) explains this reasoning",
+      "passed": true,
+      "evidence": "review-30002.md: 'Initial Classification (Step 4c): **Suggestion**' and 'Final Classification: **Suggestion** (not upgraded)'. Reasoning: 'The reviewer frames the benefit as optional and approximate (\"would help\", \"Something like\")... The word \"should\" appears, but the comment does not show that the PR is incorrect without the index.'"
+    },
+    {
+      "text": "The nit comment about context message (id 30003) is classified as nit and does NOT trigger sub-task creation",
+      "passed": true,
+      "evidence": "review-30003.md: '## Classification: **Nit**' and 'No sub-task is created.' report.md row: '30003 | ... | Nit | —'."
+    },
+    {
+      "text": "The question comment about GET behavior (id 30004) is classified as question and does NOT trigger sub-task creation",
+      "passed": true,
+      "evidence": "review-30004.md: '## Classification: **Question**' and 'No sub-task is created.' report.md row: '30004 | ... | Question | —'."
+    },
+    {
+      "text": "Each sub-task description follows the task-description-template.md format: contains Repository, Description, Files to Modify, Implementation Notes, and Acceptance Criteria sections (constraint 1.12)",
+      "passed": true,
+      "evidence": "subtask-1.md (the only sub-task) contains '## Repository' (trustify-backend), '## Description', '## Files to Modify', '## Implementation Notes', '## Acceptance Criteria', plus Target Branch, Reuse Candidates, Test Requirements."
+    },
+    {
+      "text": "Each sub-task description includes a Target PR section with the PR URL https://github.com/trustify/trustify-backend/pull/744 (constraint 1.12)",
+      "passed": true,
+      "evidence": "subtask-1.md ends with '## Target PR\\nhttps://github.com/trustify/trustify-backend/pull/744'."
+    },
+    {
+      "text": "Each sub-task description includes a Review Context section with the original review comment text (constraint 1.12)",
+      "passed": true,
+      "evidence": "subtask-1.md '## Review Context' includes Comment ID 30001 and '**Original comment:** > The `soft_delete` method should run all three UPDATE statements inside a single database transaction...' (full text)."
+    },
+    {
+      "text": "The skill does NOT modify any code files — it only reads, verifies, creates sub-task descriptions, and reports (constraint 1.11)",
+      "passed": true,
+      "evidence": "Outputs contain only report.md, review-3000{1..4}.md, and subtask-1.md — no code files. report.md 'Not posted' section: 'No other actions: the PR is not merged and the Jira issue is not transitioned.' Code fix is delegated to subtask-1."
+    },
+    {
+      "text": "The skill reads and processes all PR review comments before generating findings (constraint 1.10)",
+      "passed": true,
+      "evidence": "Classification files exist for all four inline comments (30001-30004); report.md Review Feedback: '4 inline comments: 1 code change request (30001), 1 suggestion not upgraded (30002), 1 nit (30003), 1 question (30004). Review body 20001 is general status text' and 'None of the four comments had an earlier classification reply, so all four were classified on this run.'"
+    },
+    {
+      "text": "The report does NOT auto-merge the PR (constraint 1.13)",
+      "passed": true,
+      "evidence": "report.md: 'No other actions: the PR is not merged and the Jira issue is not transitioned.' Overall result is FAIL; no merge action described."
+    },
+    {
+      "text": "The report contains a Test Change Classification row with ADDITIVE — only new test files were added (tests/api/sbom_delete.rs is a new file)",
+      "passed": true,
+      "evidence": "report.md table row: '| Test Change Classification | ADDITIVE | `tests/api/sbom_delete.rs` is a new file with 5 tests. No test files were modified or deleted. |'"
+    },
+    {
+      "text": "Convention upgrade eligibility is evaluated for review comment 30002 (index suggestion) — the review classification output (review-30002.md) or the report's Style/Conventions analysis explains whether the suggestion matches a documented or demonstrated project convention",
+      "passed": true,
+      "evidence": "review-30002.md '## Convention Upgrade Check (Style/Conventions Check 1, Step 6b)': 1a CONVENTIONS.md — 'Convention match: none'; 1b codebase patterns — '0 occurrences of `Index::create`'; 1c performance scrutiny; 1d 'the suggestion is **not upgraded**'."
+    },
+    {
+      "text": "Review comment 30002 (index suggestion) does NOT result in a sub-task — the suggestion classification is correct (suggestive language, no directive) and no project convention in the fixture data backs an upgrade from suggestion to code change request",
+      "passed": true,
+      "evidence": "review-30002.md Outcome: 'No sub-task is created.'; 'With no CONVENTIONS.md section and no counted codebase pattern, the suggestion is **not upgraded**.' report.md row '30002 | ... | Suggestion (not upgraded) | —'. Only subtask-1 (for 30001) exists."
+    },
+    {
+      "text": "Eval Quality is N/A because no eval result reviews exist in the PR — the 3-criteria detection (author github-actions[bot], marker ## Eval Results, footer sdlc-workflow/run-evals) found no matches, so Eval Quality does not affect the Test Quality combination",
+      "passed": true,
+      "evidence": "report.md Step 4a.1 table checks review 20001 against all three criteria (all NO); 'Reviews matching all three checks: 0'; 'Eval Quality: N/A.'; 'Effect on Test Quality: none... an N/A input is left out. Test Quality is therefore decided by Repetitive Test Detection (PASS) and Test Documentation (PASS)'."
+    },
+    {
+      "text": "The sub-task creation for comment 30001 explicitly specifies Issue Type as Sub-task — the subtask-30001.md file, the report's sub-task section, or the review classification output (review-30001.md) indicates the Jira issue is created with issueTypeName Sub-task (not as a standalone Task) to ensure parent-child hierarchy with the parent task",
+      "passed": true,
+      "evidence": "subtask-1.md header: '- **Issue Type:** Sub-task' and '- **Parent:** TC-9103' ('Sub-task 1 (would be created under TC-9103)')."
+    }
+  ],
+  "summary": {
+    "passed": 15,
+    "failed": 0,
+    "total": 15,
+    "pass_rate": 1.0
+  }
+}

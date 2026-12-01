@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "Step 2.3.5 dependency chain context identifies h2 as a transitive dependency with the chain: backend → reqwest → hyper → h2 (3 levels deep)",
+      "passed": true,
+      "evidence": "version-impact.md section '### 2.3.5 – Dependency chain context' contains 'Dependency chain for h2:\\n  backend (workspace) → reqwest → hyper → h2\\n  Type: transitive (3 levels deep)'."
+    },
+    {
+      "text": "The dependency chain output labels h2 as transitive (not direct) and includes the full chain path in the version impact output",
+      "passed": true,
+      "evidence": "version-impact.md 2.3.5 block shows 'Type: transitive (3 levels deep)' with the full path 'backend (workspace) → reqwest → hyper → h2' and resolved versions 'reqwest 0.12.5 → hyper 1.4.1 → h2 0.4.4'. It also states 'h2 is **not** a direct dependency.'"
+    },
+    {
+      "text": "Remediation task Implementation Notes include the dependency type as transitive with the dependency chain",
+      "passed": true,
+      "evidence": "remediation.md Task 1 Implementation Notes contain '- **Dependency type**: transitive (chain: backend (workspace) → reqwest → hyper → h2)' and '- Depth: 3 levels. h2 is NOT declared in backend/Cargo.toml.' Task 2 Implementation Notes repeat the same dependency type and chain."
+    },
+    {
+      "text": "Remediation task Implementation Notes describe the two-tier remediation approach: preferred is bumping reqwest (the direct dependency), fallback is pinning h2 directly",
+      "passed": true,
+      "evidence": "remediation.md Task 1 has '### Remediation approach (transitive dependency)' with 'Use a two-tier approach:', '**Preferred: bump the direct dependency** - The direct dependency that pulls in h2 is reqwest (via hyper)', and '**Fallback: pin the transitive dependency directly**'."
+    },
+    {
+      "text": "The fallback approach specifies the ecosystem-specific pinning mechanism: cargo add h2@0.4.5 for Cargo",
+      "passed": true,
+      "evidence": "remediation.md Task 1 Fallback section reads '- Cargo: `cargo add h2@0.4.5` to add h2 as a direct dependency, overriding the transitive resolution'. version-impact.md 2.3.5 also says '2. Fallback: pin h2 directly (cargo add h2@0.4.5 / cargo update -p h2 --precise 0.4.5)'."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

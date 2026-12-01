@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "Step 1 extracts imprecise affected range from the Jira description — the description lacks a specific version threshold (Step 1 Data Extraction)",
+      "passed": true,
+      "evidence": "data-extraction.md Extracted fields table: 'Affected version range | \"versions prior to the fix\" — **imprecise, no numeric threshold** | Description' and 'Fixed version | \"see advisory\" — **not stated**'. Critical field note: 'the Jira description does not provide a parsable affected range or fixed version.'"
+    },
+    {
+      "text": "Step 1.5 queries MITRE CVE API and extracts lessThan 0.4.8 as the fix threshold from the affected[].versions[] field (§1.62)",
+      "passed": true,
+      "evidence": "enrichment.md section '1. MITRE CVE API', source 'https://cveawg.mitre.org/api/cve/CVE-2026-48901 (mock)', table rows '`lessThan` | **0.4.8**', 'versionType | semver', 'Derived fixed version | 0.4.8'. Cross-validation table lists 'MITRE CVE API | < 0.4.8 | 0.4.8 | Structured (`lessThan`)'. lessThan/versionType/status are the fields of a MITRE affected[].versions[] entry."
+    },
+    {
+      "text": "Step 1.5 queries OSV.dev API and extracts fixed version 0.4.8 from the affected[].ranges[].events field (§1.62)",
+      "passed": true,
+      "evidence": "enrichment.md section '2. OSV.dev API', source 'https://api.osv.dev/v1/vulns/CVE-2026-48901 (mock)', rows 'Range type | SEMVER', '`introduced` | 0', '`fixed` | **0.4.8**'; cross-validation row 'OSV.dev | >= 0 (introduced 0), < 0.4.8 | 0.4.8 | Structured (`events`)'."
+    },
+    {
+      "text": "Step 1.5 cross-validation shows agreement between MITRE and OSV.dev — the enriched fix threshold (0.4.8) is used as the authoritative value for Step 2.3",
+      "passed": true,
+      "evidence": "enrichment.md '### Result: Agreement (no conflict)' — 'MITRE and OSV.dev agree exactly: fixed in **0.4.8**'; 'Per the precedence rule, the structured external data is authoritative for Step 2.3.'; 'Enriched fix threshold (passed to Step 2.3): h2 `< 0.4.8` affected; `>= 0.4.8` fixed.'"
+    },
+    {
+      "text": "Step 2.3 version impact comparison uses the enriched fix threshold (0.4.8) from Step 1.5, not the imprecise Jira description data",
+      "passed": true,
+      "evidence": "version-impact.md: 'Fix threshold used: **h2 < 0.4.8** (enriched, cross-validated from MITRE + OSV.dev in Step 1.5; the Jira description had no numeric range).' Version Impact table compares lock-file versions to 0.4.8, e.g. '2.1.0 | v0.3.8 | 0.4.5 | **YES** | 0.4.5 < 0.4.8' and '2.2.0 | v0.4.5 | 0.4.8 | NO | ships fixed version 0.4.8'; also 'with only the Jira prose (\"versions prior to the fix\") no comparison was possible.'"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

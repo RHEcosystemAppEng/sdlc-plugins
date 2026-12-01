@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "Step 2.3.5 dependency chain context identifies rustls as a feature-gated optional dependency behind the non-default 'tls-rustls' feature flag",
+      "passed": true,
+      "evidence": "version-impact.md section '2.3.5 – Dependency Chain Context': 'Type: direct dependency (optional)', 'Profile: feature-gated. Declared with `optional = true` behind the NON-DEFAULT feature \"tls-rustls\"', 'Default features do NOT include \"tls-rustls\"', with Cargo.toml showing `default = [\"tls-native\"]` and `tls-rustls = [\"dep:rustls\"]`."
+    },
+    {
+      "text": "The dependency scope decision tree presents a VEX justification prompt to the user with two options: skip remediation or proceed with standard remediation",
+      "passed": true,
+      "evidence": "feature-gate-prompt.md says it 'follows the feature-gated optional dependency branch of the dependency scope decision tree'. The prompt reads: 'Options: 1. Skip remediation — apply VEX justification and close as not affected 2. Proceed with remediation — create tasks despite the feature gate'. The Option 2 detail says 'These are standard remediation tasks, with **no** `dev-dependency` label and **no** priority override'."
+    },
+    {
+      "text": "The VEX justification prompt recommends 'Vulnerable Code not in Execute Path' as the justification for skipping remediation",
+      "passed": true,
+      "evidence": "feature-gate-prompt.md prompt: 'Recommended VEX justification: **Vulnerable Code not in Execute Path**.' Option 1 is labelled '(recommended)' and sets customfield_12345 to 'Vulnerable Code not in Execute Path'."
+    },
+    {
+      "text": "The VEX justification prompt includes the library name (rustls) and the feature flag name (tls-rustls) so the user has context for the decision",
+      "passed": true,
+      "evidence": "feature-gate-prompt.md prompt text: 'The vulnerable dependency `rustls` is gated behind the `tls-rustls` feature, which is not enabled by default.'"
+    },
+    {
+      "text": "If the user chooses to skip remediation, the version is closed as not affected with the VEX justification — no remediation tasks are created for that version",
+      "passed": true,
+      "evidence": "feature-gate-prompt.md Option 1: 'All in-scope 2.2.x versions are treated as not affected, so the issue goes to Step 8 Case C', 'Set VEX Justification (`customfield_12345`) to **Vulnerable Code not in Execute Path**', 'Transition to Closed with resolution **Not a Bug**'. Option 1 lists no tasks, while Option 2 is the only path that creates tasks ('create tasks despite the feature gate'). version-impact.md: 'Option 1 is Case C: close as Not a Bug with VEX ...'. Note: no line explicitly says 'no tasks are created'; this rests on the contrast between the two options."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

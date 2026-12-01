@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "Version impact table shows mixed results: 2.1.x versions marked YES (affected) and 2.2.x versions marked NO (not affected) based on lock file evidence",
+      "passed": true,
+      "evidence": "version-impact.md section 2.4 table: '2.1.x | 2.1.0 | v0.3.8 | 0.4.5 | **YES** | 0.4.5 < 0.4.8' and '2.1.x | 2.1.1 | v0.3.12 | 0.4.5 | **YES**'; all five 2.2.x rows (2.2.0-2.2.4) marked 'NO' with h2 0.4.8/0.4.9 from simulated 'git show <tag>:Cargo.lock'. Per-stream summary: '2.1.x AFFECTED (all versions)', '2.2.x NOT AFFECTED (all versions)'."
+    },
+    {
+      "text": "Affects Versions correction includes only the actually affected versions (2.1.x versions), not the unaffected 2.2.x versions (Step 3.2)",
+      "passed": true,
+      "evidence": "affects-versions.md 3.2: 'Current: [RHTPA 2.1.0, RHTPA 2.2.0] / Proposed: [RHTPA 2.1.0, RHTPA 2.1.1]'; RHTPA 2.2.0 action 'remove'; 'No 2.2.x versions are included, because no 2.2.x release ships a vulnerable h2.' Mutation sets versions to only 2.1.0 and 2.1.1 IDs."
+    },
+    {
+      "text": "Remediation tasks are created only for the affected stream (2.1.x), not for 2.2.x which already ships the patched version (Step 8 Case A scoping)",
+      "passed": true,
+      "evidence": "remediation.md Step 8: 'create remediation tasks only for the affected stream, 2.1.x' and 'No tasks for 2.2.x. Every 2.2.x version (2.2.0–2.2.4) already ships h2 >= 0.4.8.' Checklist: '2.1.x has 2 tasks ... 2.2.x has 0 tasks (not affected)'. Only Task 1 (2.1.x) and Task 2 (2.1.x) are defined. (Output labels this Case B rather than Case A, but the scoping behavior matches.)"
+    },
+    {
+      "text": "The analysis treats the issue as unscoped (no stream suffix) and checks ALL versions across all streams (Step 1 Stream scope resolution, unscoped path)",
+      "passed": true,
+      "evidence": "data-extraction.md 'Stream scope resolution': 'The summary has no bracketed stream suffix, so the issue is unscoped and covers all configured streams (2.1.x and 2.2.x).' Product version row: 'none — unscoped issue'. version-impact.md table covers all 7 versions across 2.1.x and 2.2.x; affects-versions.md: 'The issue is unscoped, so the correction covers affected versions in all streams.'"
+    },
+    {
+      "text": "Cross-stream impact notice is NOT generated because the issue is unscoped — it covers all streams by definition (Step 8 Case B applies only to scoped issues)",
+      "passed": true,
+      "evidence": "remediation.md Step 8: 'The issue is unscoped, so Case A is skipped. There is no cross-stream comment and no preemptive tasks.' Checklist: 'Cross-stream coverage: not applicable (unscoped issue).' 'Preemptive labels: none'. No cross-stream notice appears in any output file. (Case letter labeling differs from the assertion, but the notice is correctly not generated for the unscoped reason.)"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

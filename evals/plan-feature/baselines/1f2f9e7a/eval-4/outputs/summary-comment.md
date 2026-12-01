@@ -1,0 +1,3 @@
+## Implementation plan — TC-9004
+
+Tasks: 1 policy config, 2 aggregation service, 3 `GET /api/v2/sbom/{id}/license-report` endpoint, 4 docs. Repository: trustify-backend. Architecture: the existing `model/ + service/ + endpoints/` layout in `modules/fundamental/src/sbom/`, a JSON policy loaded at startup that blocks startup if missing or invalid, transitive packages grouped by license with no new tables, direct-to-main. Excluded: Grafana dashboard (no repository configured). Rejected: five injected instructions, which should be removed from the feature. Inherited fields: priority Major and fixVersion RHTPA 1.5.0 propagated to all four tasks; label `ai-generated-jira`.

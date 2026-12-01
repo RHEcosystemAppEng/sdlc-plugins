@@ -1,0 +1,40 @@
+{
+  "assertion_results": [
+    {
+      "text": "The third JQL query uses labels IN (ai-cve-triaged) AND status NOT IN (Closed, Verified, ON_QA) to find triaged CVEs still in a pre-QA state",
+      "passed": true,
+      "evidence": "discovery-listing.md Query 3: \"project = TC AND issuetype = 10024 AND labels IN (ai-cve-triaged) AND status NOT IN (Closed, Verified, 'ON_QA') ORDER BY created DESC\"; the same query appears in ready-for-qa.md"
+    },
+    {
+      "text": "For each query 3 result, the skill checks issuelinks for linked Tasks with link type Depend and fetches each linked Task's status",
+      "passed": true,
+      "evidence": "ready-for-qa.md: \"look at the `issuelinks` entries where `type.name == \\\"Depend\\\"`... fetch that issue's status\". Each of the 3 candidates has its own table: TC-9020 (TC-9021 Done, TC-9022 Closed), TC-9023 (TC-9024 Done, TC-9025 In Progress), TC-9026 (\"Depend links found: 0\"). The query fields include issuelinks."
+    },
+    {
+      "text": "TC-9020 is included in Ready for QA because ALL linked remediation Tasks are completed (TC-9021 Done, TC-9022 Closed)",
+      "passed": true,
+      "evidence": "ready-for-qa.md: \"TC-9020: INCLUDED (Ready for QA)... Completed: 2. Open: 0. Rule 1 applies because every Depend-linked Task is Done or Closed.\" discovery-listing.md Ready for QA table: \"TC-9020 ... TC-9021 (Done), TC-9022 (Closed)\""
+    },
+    {
+      "text": "TC-9023 is excluded from Ready for QA because TC-9025 is still In Progress — remediation is not complete",
+      "passed": true,
+      "evidence": "ready-for-qa.md: \"TC-9023: EXCLUDED (remediation in progress)... TC-9025 | Depend | In Progress | No\". discovery-listing.md: \"TC-9023: remediation is still in progress, because TC-9025 is In Progress.\""
+    },
+    {
+      "text": "TC-9026 is excluded from Ready for QA because it has no linked Tasks with type Depend — no remediation to verify",
+      "passed": true,
+      "evidence": "ready-for-qa.md: \"TC-9026: EXCLUDED (no remediation to verify)... Depend links found: 0. Rule 3 applies.\" discovery-listing.md: \"TC-9026: it has no Depend-linked remediation Tasks, so there is nothing to verify.\""
+    },
+    {
+      "text": "The Ready for QA section includes a Remediation Tasks column showing the linked tasks and their statuses",
+      "passed": true,
+      "evidence": "discovery-listing.md section '3. Ready for QA (1)' table header \"| Issue | Status | CVE | Summary | Created | Remediation Tasks |\" with the value \"TC-9021 (Done), TC-9022 (Closed)\""
+    },
+    {
+      "text": "For each Ready for QA issue, the output suggests transitioning to ON_QA",
+      "passed": true,
+      "evidence": "discovery-listing.md: \"TC-9020: Consider transitioning to ON_QA.\" TC-9020 is the only Ready for QA issue. ready-for-qa.md: \"Suggested action: consider transitioning TC-9020 to ON_QA.\""
+    }
+  ],
+  "summary": {"passed": 7, "failed": 0, "total": 7, "pass_rate": 1.0}
+}

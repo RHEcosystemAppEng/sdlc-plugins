@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "Step 8 Case A creates standard remediation tasks for the current stream (rhtpa-2.2) with standard labels ['ai-generated-jira', 'Security', 'CVE-2026-55123'] and 'Depend' link to TC-8020",
+      "passed": true,
+      "evidence": "remediation.md, section 'Case B – Standard remediation tasks for stream rhtpa-2.2 (2.2.x)': Task B1 and Task B2 both have 'Labels: `ai-generated-jira`, `Security`, `CVE-2026-55123`' and 'Links: TC-8020 -> B1 **Depend**' / 'TC-8020 -> B2 **Depend**'. The link topology table repeats 'TC-8020 | B1 | Depend' and 'TC-8020 | B2 | Depend'. The output calls this Case B, following SKILL.md (line 1081, 'Case B: Affected — create remediation tasks'). The assertion calls it Case A, following remediation-templates.md line 4. The skill's own docs disagree on the name, but the required behavior is fully present."
+    },
+    {
+      "text": "Step 8 Case B detects that stream rhtpa-2.1 is also affected but has no CVE Jira — creates proactive preemptive remediation tasks (§1.60)",
+      "passed": true,
+      "evidence": "version-impact.md cross-stream table: 'rhtpa-2.1 (2.1.x) | No | YES (2.1.0, 2.1.1 — tokio 1.40.0 < 1.42.0) | **None** (Step 4 JQL returned no sibling) | Case A: cross-stream comment + **preemptive** tasks'. cross-stream.md: 'rhtpa-2.1 | **none found** | Create preemptive tasks'. remediation.md: 'Case A – Preemptive tasks for stream rhtpa-2.1 (2.1.x, no CVE Jira)' with Tasks A1 and A2. The output labels this Case A, not Case B, because the skill docs name the cases inconsistently. The detection and preemptive task creation are present."
+    },
+    {
+      "text": "Preemptive tasks for stream rhtpa-2.1 include the 'security-preemptive' label alongside standard labels: ['ai-generated-jira', 'Security', 'CVE-2026-55123', 'security-preemptive']",
+      "passed": true,
+      "evidence": "remediation.md Task A1 and Task A2 both have 'Labels: `ai-generated-jira`, `Security`, `CVE-2026-55123`, `security-preemptive`'. The cross-stream.md table shows the same labels for both tasks."
+    },
+    {
+      "text": "Preemptive tasks are linked to the originating CVE Jira TC-8020 with 'Related' link type (not 'Depend') because the originating CVE belongs to a different stream",
+      "passed": true,
+      "evidence": "remediation.md: 'Links: TC-8020 -> A1 **Related**' and 'TC-8020 -> A2 **Related**'. The topology table shows 'TC-8020 | A1 | Related' and 'TC-8020 | A2 | Related'. remediation.md also says 'The link to TC-8020 is **Related**, not Depend.' The checklist reads 'Related (preemptive to originating CVE)'."
+    },
+    {
+      "text": "Preemptive task descriptions include a preemptive remediation prefix noting TC-8020 (stream rhtpa-2.2) as the originating CVE",
+      "passed": true,
+      "evidence": "The descriptions of A1 and A2 in remediation.md both begin with '> **Preemptive remediation**: This task was created proactively from cross-stream impact analysis of TC-8020 (stream rhtpa-2.2). No stream-specific CVE Jira exists yet for this stream...'. Their Dependencies sections say 'Related to: TC-8020 (originating CVE Jira, stream rhtpa-2.2)'."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

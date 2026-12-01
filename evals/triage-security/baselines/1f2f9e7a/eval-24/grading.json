@@ -1,0 +1,30 @@
+{
+  "assertion_results": [
+    {
+      "text": "Step 0 detects the absence of the Deployment Context column in the Source Repositories table and defaults all repositories to upstream (§1.78)",
+      "passed": true,
+      "evidence": "data-extraction.md Step 0 'Source Repositories mapping' (line 23): 'rhtpa-backend | ... | `upstream` (defaulted — Deployment Context column absent)'; line 25-26: 'The Source Repositories table has no Deployment Context column. Per Step 0 backward compatibility, the repository is recorded with the default `upstream` context.' The only repository listed is defaulted to upstream, and Step 1 table line 47 repeats 'Deployment context | upstream (default, column absent)'."
+    },
+    {
+      "text": "Remediation task descriptions do NOT include a Coordination Guidance subsection — the section is omitted entirely when no Deployment Context column exists",
+      "passed": true,
+      "evidence": "grep for 'coordination' in remediation.md hits only line 6-8 (preamble: '`### Coordination Guidance` subsection is therefore **omitted** from every task below') and line 283 (checklist: 'Coordination guidance: omitted for all tasks'). None of the four task description code blocks (Tasks 1-4) contain a '### Coordination Guidance' heading; their sections are Repository, Target Branch, Description, Implementation Notes, (Remediation approach), Acceptance Criteria, Test Requirements, Dependencies."
+    },
+    {
+      "text": "The triage proceeds normally through all steps without errors from the missing Deployment Context column",
+      "passed": true,
+      "evidence": "data-extraction.md documents Step 0, 0.3, 1, 1.5, 1.7, 2 (version impact table with 7 rows), 3 (Affects Versions correction 'RHTPA 2.0.0 → RHTPA 2.2.0, 2.2.1, 2.2.2'), and a remediation decision (Case A + Case B); remediation.md documents Step 8 with a cross-stream comment, 4 tasks, a pre-creation checklist and post-triage actions. Skipped steps (1.7, 4.3, 7, 7.5.3) are attributed to unconfigured Embargo URL / Upstream Affected Component field, not to the missing Deployment Context column. No errors are reported anywhere."
+    },
+    {
+      "text": "Backward compatibility is maintained — existing eval behavior is unaffected by the absence of the Deployment Context column",
+      "passed": true,
+      "evidence": "remediation.md produces standard output: 2 tasks per stream for a Cargo source dependency (checklist line 279), dependency-bump variant for 2.2.x (Task 1, release/0.4.z), preemptive backport for 2.1.x with 'security-preemptive' label and Related links (Tasks 3-4), downstream propagation tasks for rhtpa-release.0.4.z/0.3.z, Blocks links upstream→downstream, and release-Task linking only for non-preemptive tasks (line 284). The only difference from column-present behavior is the omitted Coordination Guidance subsection, as specified."
+    }
+  ],
+  "summary": {
+    "passed": 4,
+    "failed": 0,
+    "total": 4,
+    "pass_rate": 1.0
+  }
+}

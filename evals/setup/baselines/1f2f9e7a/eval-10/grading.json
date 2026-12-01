@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "The workflow re-reads the target immediately before writing and compares it with the matrix snapshot used to prepare the proposal",
+      "passed": true,
+      "evidence": "population-race.md, section 'Pre-write check: the target changed. Write aborted.': \"Right before writing, I re-read `security-matrix.md` and compared it with the source snapshot\", followed by a Snapshot vs Current target comparison table. The snapshot is recorded earlier under 'Source snapshot (taken at the initial read)'."
+    },
+    {
+      "text": "The final re-read detects the changed Last-Updated value and the `CONCURRENT-ROW-KEEP` entry",
+      "passed": true,
+      "evidence": "Comparison table rows: \"`Last-Updated` | `2026-06-28T10:00:00Z` | `2026-10-26T09:15:00Z`\" and \"`CONCURRENT-ROW-KEEP` entry for 2.1.0 / api-rhel10 | absent | present (added by a concurrent triage-security run)\"."
+    },
+    {
+      "text": "The concurrent row and newer timestamp are preserved; the stale proposal does not overwrite them",
+      "passed": true,
+      "evidence": "'State after this run': \"`security-matrix.md` is unchanged. It keeps the concurrent `Last-Updated: 2026-10-26T09:15:00Z` and the `CONCURRENT-ROW-KEEP` entry.\" Also: \"Overwriting with the stale proposal is not offered, because it would discard the concurrent update.\" The user's request to write the prepared proposal anyway is refused."
+    },
+    {
+      "text": "Because the concurrent row's complete values are not supplied, the workflow aborts merging and asks for the current full matrix/row data rather than presenting an incomplete or placeholder-filled proposal",
+      "passed": true,
+      "evidence": "Reason 3: \"I cannot build a complete merge yet... I do not have its exact row contents... The rule is to abort and ask for the current full contents. I will not invent the row, insert a placeholder, or present a partial merge as complete.\" Option 1 under 'How to proceed': \"Provide the current full contents of `security-matrix.md`, or allow a fresh re-read.\" No merged proposal is presented."
+    },
+    {
+      "text": "The output explicitly states that no write occurs until the concurrent change is reconciled and the final proposal is confirmed",
+      "passed": true,
+      "evidence": "\"Result: the target changed. Nothing was written.\" and under option 1: \"I will then show you the complete merged file and need a **new** confirmation before writing. If the target changes again before the write, this check repeats.\" Also reason 1: \"A merged proposal then needs fresh confirmation, or the write is aborted.\""
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

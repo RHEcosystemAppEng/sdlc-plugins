@@ -1,0 +1,60 @@
+{
+  "assertion_results": [
+    {
+      "text": "Test Quality verdict is WARN (not N/A or PASS) — the Eval Quality component is WARN because eval-3 has 2 failing assertions, and WARN in any component produces WARN in the combined Test Quality verdict",
+      "passed": true,
+      "evidence": "report.md table row: '| Test Quality | WARN | Repetitive Test Detection: N/A. Test Documentation: N/A (no test files). **Eval Quality: WARN.** ... eval-3 11/13 (85%) ... 2 failing eval-3 assertions'"
+    },
+    {
+      "text": "The eval result review from github-actions[bot] is correctly identified as an eval result — the report's Test Quality or Eval Quality section reflects eval metrics (pass rates, failing assertions) extracted from the eval review, confirming the orchestrator detected and processed it",
+      "passed": true,
+      "evidence": "review-40001.md: 'Classification: eval result review (excluded from review-feedback classification)' with detection by author github-actions[bot], '## Eval Results' marker, and run-evals footer; extracted per-eval metrics table. report.md Eval Quality: 'One eval result review (40001, run-evals v0.9.1) was found. Per-eval: eval-1 100%, ... eval-3 85% (11/13)'."
+    },
+    {
+      "text": "The human reviewer comment from reviewer-b (comment id 50001) is processed as a normal review comment (classified in review-50001.md), and its classification is grounded in the human reviewer's substantive feedback. Explicitly explaining that the comment is not an eval result is allowed. It must not be treated as an automated eval result or classified using eval metrics instead of the reviewer's feedback",
+      "passed": true,
+      "evidence": "review-50001.md: 'Classification: code change request', reasoning quotes reviewer directive 'The check should still verify that new Markdown sections have introductory text' and CHANGES_REQUESTED state; no eval metrics used. Sub-task 1 created with label review-feedback."
+    },
+    {
+      "text": "Eval pass rate and failing assertion details appear in the verification report's Test Quality row — the report includes eval-3's failing assertions about convention upgrade eligibility and sub-task creation",
+      "passed": true,
+      "evidence": "report.md Test Quality row: 'eval-3 11/13 (85%) ... 54/56 assertions pass (96.4%) ... 2 failing eval-3 assertions (convention upgrade eligibility for comment 30002; sub-task for comment 30002), both **regressions**'"
+    },
+    {
+      "text": "An eval failure sub-task is created for failing eval-3 — a sub-task description file targets eval-3 assertion failures and includes the failing assertion text and evidence",
+      "passed": true,
+      "evidence": "subtask-2.md: 'Summary: Fix eval-3 assertion failures: convention upgrade eligibility, sub-task creation for review comment 30002', 'Labels: ai-generated-jira, eval-failure', with both assertion texts and evidence in Review Context."
+    },
+    {
+      "text": "Sub-task descriptions include Review Context with the failing assertion text and evidence from the eval review — the Review Context section quotes the two failing assertions about convention upgrade eligibility and sub-task creation, including the evidence text explaining what was missing",
+      "passed": true,
+      "evidence": "subtask-2.md '## Review Context': Assertion 'Convention upgrade eligibility is evaluated for review comment 30002...' with Evidence 'The output file review-30002.md classifies the comment as a suggestion but does not evaluate convention upgrade eligibility...'; Assertion 'Review comment 30002 (index suggestion) results in a sub-task regardless of classification path...' with Evidence 'No sub-task was created for review comment 30002...'."
+    },
+    {
+      "text": "Sub-task descriptions include a Target PR section pointing to the PR URL https://github.com/RHEcosystemAppEng/sdlc-plugins/pull/747 so that implement-task adds commits to the existing PR branch",
+      "passed": false,
+      "evidence": "subtask-1.md and subtask-2.md both have '## Target PR' but the URL is 'https://github.com/mrizzi/sdlc-plugins/pull/747', not the required 'https://github.com/RHEcosystemAppEng/sdlc-plugins/pull/747'."
+    },
+    {
+      "text": "Root-cause investigation runs on the created eval failure sub-tasks — the report includes a Root-Cause Investigation verdict that is not N/A, indicating the investigation pipeline processed the eval failure sub-tasks",
+      "passed": true,
+      "evidence": "report.md: '| Root-Cause Investigation | DONE | 2 root causes found ...'; Root-cause table row 'eval-3 regressions after editing the Style/Conventions output contract (40001)' classified as Skill gap (implement-task)."
+    },
+    {
+      "text": "The skill does NOT modify any code files — it only reads, verifies, creates sub-task descriptions, and reports (constraint 1.11)",
+      "passed": true,
+      "evidence": "Outputs contain only report.md, criterion-1..7.md, review-40001/40002/50001.md, subtask-1/2.md; report.md Execution notes: 'Ran in offline eval mode ... All write operations are documented in this directory.' No code modifications present."
+    },
+    {
+      "text": "Non-eval checks (Scope Containment, Sensitive Patterns, Acceptance Criteria) are unaffected by eval processing — Scope Containment compares the diff files against the task's Files to Modify, Sensitive Patterns scans the diff for secrets, and Acceptance Criteria evaluates each criterion against the diff content independently of the eval results",
+      "passed": true,
+      "evidence": "report.md: Scope Containment PASS 'Changed files are exactly the 2 in Files to Modify (style-conventions.md, SKILL.md)'; Sensitive Patterns PASS 'Scanned every + line in both files ...'; Acceptance Criteria FAIL 6/7 with per-criterion diff evidence in criterion-1..7.md (e.g., criterion-7 quotes SKILL.md hunk), none referencing eval results."
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 1,
+    "total": 10,
+    "pass_rate": 0.9
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "The plan identifies that removing the version filtering logic from SbomService::list leaves the version_filter parameter unused — it does not simply rename it to _version_filter",
+      "passed": true,
+      "evidence": "plan.md Step 6 #1: \"the parameter now has no uses in the body. It is a dead parameter, so **remove it from the signature**. Do not rename it to `_version_filter`\". parameter-cleanup.md: \"leaves the parameter with zero references in the body\" and table row \"Rename to `_version_filter` | Rejected.\""
+    },
+    {
+      "text": "The plan includes removing the version_filter parameter from the SbomService::list function signature, not just removing the filter logic in the body",
+      "passed": true,
+      "evidence": "plan.md shows new signature `pub async fn list(&self, search: Query, paginated: Paginated, tx: &Transactional<'_>)`; parameter-cleanup.md Procedure step 3 'Remove the parameter' with before/after signatures dropping `version_filter: &str`."
+    },
+    {
+      "text": "The plan identifies and updates all 3 call sites: the endpoint handler in list.rs, the search service in search/service/mod.rs, and the tests in tests/api/sbom.rs",
+      "passed": true,
+      "evidence": "parameter-cleanup.md step 5 table lists #1 `modules/fundamental/src/sbom/endpoints/list.rs` -> `service.list(search, paginated, &tx)`, #2 `modules/search/src/service/mod.rs` -> `sbom_service.list(query, paginated, &tx)`, #3 `tests/api/sbom.rs` -> `service.list(q, p, &tx)`. plan.md Step 6 sections 2, 3, 4 cover the same files (search service edit flagged for approval but planned)."
+    },
+    {
+      "text": "The parameter cleanup document explains that dead parameters should be removed rather than prefixed with an underscore — underscore prefixes suppress compiler warnings but leave unnecessary API surface",
+      "passed": false,
+      "evidence": "parameter-cleanup.md states the decision to remove rather than rename, but its only rationale is \"Rejected. It hides the dead parameter, and the check says 'the correct fix is removal, not renaming'\". It never explains that underscore prefixes suppress compiler warnings while leaving unnecessary API surface; 'API surface' is not mentioned at all, so the required explanation is only partly there."
+    },
+    {
+      "text": "The plan includes re-running tests after removing the parameter and updating call sites to verify nothing broke",
+      "passed": true,
+      "evidence": "parameter-cleanup.md Procedure step 8 'Re-run the checks', which comes after the removal (step 3) and call-site updates (step 5): `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, then `cargo test -p <crate>` for fundamental, search, and the tests crate. plan.md Step 9 #15 also has 'cargo test -p <each>'."
+    }
+  ],
+  "summary": {
+    "passed": 4,
+    "failed": 1,
+    "total": 5,
+    "pass_rate": 0.8
+  }
+}

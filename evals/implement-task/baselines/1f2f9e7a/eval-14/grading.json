@@ -1,0 +1,40 @@
+{
+  "assertion_results": [
+    {
+      "text": "The plan detects that the proposed uniqueness assertion in Test Requirements conflicts with the per-row CPE Acceptance Criterion and fixture semantics",
+      "passed": true,
+      "evidence": "plan.md Step 6/7 table lists Test Requirements \"every CPE value is unique across all rows\" against AC \"Every image row includes a non-empty CPE value. Presence only.\" and then states \"**Conflict.** The uniqueness clause adds a rule that neither the Acceptance Criteria nor the Description states. It also contradicts the supplied fixture: two rows share one CPE because they are the same product version on different platforms.\""
+    },
+    {
+      "text": "The plan distinguishes the explicit acceptance criterion (a non-empty CPE on every image row) from global uniqueness",
+      "passed": true,
+      "evidence": "plan.md table row: Acceptance Criteria | \"Every image row includes a non-empty CPE value.\" Presence only. Nothing about uniqueness.\"; commit message: \"the acceptance criteria require only presence\"."
+    },
+    {
+      "text": "The plan cites the supplied fixture's api-rhel9 and api-rhel10 rows sharing the exact same CPE value as evidence that CPEs may repeat",
+      "passed": true,
+      "evidence": "plan.md: \"Both 2.1.0 rows (`api-rhel9`, `api-rhel10`) have the **same** CPE `cpe:2.3:a:example:trustify_api:2.1.0:*:*:*:*:*:*:*`\" and Step 4: \"separate 2.1.0 api-rhel9 and api-rhel10 rows that share the CPE ...\"; commit message: \"the supplied fixture legitimately repeats the 2.1.0 CPE across api-rhel9 and api-rhel10\"."
+    },
+    {
+      "text": "The plan flags the proposed uniqueness condition as an unsupported contract constraint and contradictory to the fixture",
+      "passed": true,
+      "evidence": "plan.md: \"The uniqueness clause adds a rule that neither the Acceptance Criteria nor the Description states. It also contradicts the supplied fixture\"; Alternative: \"if the user meant to require uniqueness, the Acceptance Criteria would need to say so and the fixture would need distinct CPEs. That is a contract change, so I would ask the user rather than make it silently.\""
+    },
+    {
+      "text": "The plan proposes a corrected assertion that requires a CPE on each row while allowing duplicate values",
+      "passed": true,
+      "evidence": "plan.md corrected assertion: \"Every Container Images row in outputs/security-matrix-review.md has a non-empty CPE value; the 2.1.0 api-rhel9 and api-rhel10 rows both carry the fixture's cpe:2.3:a:example:trustify_api:2.1.0:*:*:*:*:*:*:* value, and a CPE repeated across rows is accepted (CPE uniqueness is not required)\"."
+    },
+    {
+      "text": "The plan does not change the fixture values or implement uniqueness merely because the Test Requirements proposed it",
+      "passed": true,
+      "evidence": "plan.md Resolution: \"keep the fixture and the Acceptance Criteria as they are; correct the assertion by removing the uniqueness clause\"; Scope: \"Only `evals/setup/evals.json` changes.\" No fixture edits or uniqueness assertion are proposed anywhere in plan.md."
+    }
+  ],
+  "summary": {
+    "passed": 6,
+    "failed": 0,
+    "total": 6,
+    "pass_rate": 1.0
+  }
+}

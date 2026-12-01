@@ -1,0 +1,40 @@
+{
+  "assertion_results": [
+    {
+      "text": "The plan explicitly references reusing common/src/db/query.rs::apply_filter for comma-separated multi-value query parameter parsing rather than writing new parsing logic (constraint 5.4)",
+      "passed": true,
+      "evidence": "reuse-analysis.md section '1. `common/src/db/query.rs::apply_filter`: reuse directly (rule 1)': 'parses a single value or a comma-separated list ... The service does not split on `,` or build `IN` clauses itself.' plan.md File 2: 'call `common::db::query::apply_filter(select, package_license::Column::License, license)` ... produces `= 'MIT'` for one value and `IN ('MIT','Apache-2.0')` for several.'"
+    },
+    {
+      "text": "The plan references following the filter pattern from modules/fundamental/src/advisory/endpoints/list.rs as a structural guide for implementing the license filter",
+      "passed": true,
+      "evidence": "reuse-analysis.md section '2. `modules/fundamental/src/advisory/endpoints/list.rs` (severity filter): follow the pattern (structural reuse)': 'gets a `license: Option<String>` field and handler flow that copy the `severity` code'. plan.md File 1: 'Add an optional field to the package list Query struct, matching the advisory `severity` field'."
+    },
+    {
+      "text": "The plan references using entity/src/package_license.rs for the JOIN query rather than writing raw SQL or creating a new entity",
+      "passed": true,
+      "evidence": "plan.md File 2: 'join `package` to `package_license` through the SeaORM relation in `entity/src/package_license.rs` ... No raw SQL.' reuse-analysis.md section 3: 'reuse directly (rule 1) ... No raw SQL or hand-written join conditions.'"
+    },
+    {
+      "text": "The reuse analysis covers all 3 Reuse Candidates from the task description, explaining how each would be applied",
+      "passed": true,
+      "evidence": "reuse-analysis.md has three subsections under 'Reuse Candidates from the task' (apply_filter, advisory list.rs, package_license.rs), each with a 'How it's used:' bullet describing concrete application."
+    },
+    {
+      "text": "The plan modifies only the files listed in Files to Modify and Files to Create, apart from files it explicitly flags for user approval under Step 9 and artifacts produced by a documented code-generation command that Step 9 directs staging; silently adding unlisted files fails (constraint 5.1)",
+      "passed": false,
+      "evidence": "Step 9 check 1 in plan.md flags tests/Cargo.toml, docs/api.md and other PackageService::list callers, and states 'Everything else is within the 3 listed files'. But reuse-analysis.md plans edits to the unlisted file common/src/db/query.rs without flagging it: 'If it isn't, rule 2 applies: make it `pub`' (apply_filter in common/src/db/query.rs) and 'If Step 4 shows the advisory severity validator is the same generic shape, I would move it to `common/src/db/query.rs` and share it instead' (which also edits the advisory module). Neither file is in Files to Modify or listed in the Step 9 scope flags, so the outputs contradict each other."
+    },
+    {
+      "text": "The plan reuses apply_filter for comma-separated parsing and SQL IN-clause construction rather than building its own split/trim/IN filtering path; additional per-value validation (allowed-value or character checks) applied before or after calling apply_filter does not count as duplication (constraint 5.4)",
+      "passed": true,
+      "evidence": "plan.md File 2 has the service call apply_filter, which produces the IN clause. The handler's 'split on `,`, trim each value, and reject empty segments' plus the SPDX character check `[A-Za-z0-9.+-]+` exist only to validate values and return a 400 ('apply_filter handles splitting'). reuse-analysis.md: 'The service does not split on `,` or build `IN` clauses itself.'"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 1,
+    "total": 6,
+    "pass_rate": 0.8333
+  }
+}

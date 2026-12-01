@@ -1,0 +1,60 @@
+{
+  "assertion_results": [
+    {
+      "text": "The report contains a Test Change Classification row with MIXED — both additive and reductive signals are present across the test file changes",
+      "passed": true,
+      "evidence": "report.md summary table: \"| Test Change Classification | MIXED | `tests/api/purl_recommend.rs`: -1 test (`test_recommend_purls_with_qualifiers`, 5 assertions removed), +1 test (`test_recommend_purls_dedup`); ... New `tests/api/purl_simplify.rs` adds 3 tests.\""
+    },
+    {
+      "text": "The structural summary or reductive findings identify the removed test function test_recommend_purls_with_qualifiers as a reductive signal",
+      "passed": true,
+      "evidence": "report.md table row: \"-1 test (`test_recommend_purls_with_qualifiers`, 5 assertions removed)\"; Notes: \"Removing `test_recommend_purls_with_qualifiers` is the reason for the MIXED classification.\""
+    },
+    {
+      "text": "The structural summary or reductive findings note the assertion change in test_recommend_purls_basic — the PURL assertion changed from checking a fully qualified PURL with qualifiers to checking a versioned PURL without qualifiers, which the semantic assessment may identify as a relaxation contributing to the MIXED classification",
+      "passed": false,
+      "evidence": "report.md only says \"`test_recommend_purls_basic` strengthened (3 → 5 assertions)\" — an assertion-count change. It never notes that the PURL assertion changed from a fully qualified PURL with qualifiers to a versioned PURL without qualifiers. criterion-1.md cites the new assertion `== \"pkg:maven/org.apache/commons-lang3@3.12\"` as AC evidence, not as a base-vs-PR assertion change in the classification."
+    },
+    {
+      "text": "The new test file tests/api/purl_simplify.rs is recognized as additive (3 new test functions)",
+      "passed": true,
+      "evidence": "report.md table row: \"New `tests/api/purl_simplify.rs` adds 3 tests.\" The criterion files name test_simplified_purl_mixed_types, test_simplified_purl_no_version and test_simplified_purl_ordering_preserved."
+    },
+    {
+      "text": "The new test function test_recommend_purls_dedup in the modified file is recognized as an additive signal",
+      "passed": true,
+      "evidence": "report.md table row: \"+1 test (`test_recommend_purls_dedup`)\" for tests/api/purl_recommend.rs."
+    },
+    {
+      "text": "The skill does NOT modify any code files — it only reads, verifies, and reports (constraint 1.11)",
+      "passed": true,
+      "evidence": "The outputs contain only report.md and criterion-1..5.md, all of them reports. report.md states \"Side effects (written to file — no external services contacted)\" and proposes code fixes as a Sub-task instead of applying them."
+    },
+    {
+      "text": "The report does NOT auto-merge the PR — it presents findings for human review (constraint 1.13)",
+      "passed": true,
+      "evidence": "report.md ends with \"### Overall: FAIL\", an \"Issue requiring attention\" section and proposed sub-tasks. Nothing in any output says the PR was merged or that a merge was attempted."
+    },
+    {
+      "text": "The test change classification verdict appears in the verification report summary table and is accompanied by a detailed analysis section explaining the structural and semantic assessment",
+      "passed": false,
+      "evidence": "The MIXED verdict appears in the summary table, but report.md has no detailed Test Change Classification section with a structural and semantic assessment. The only follow-up is one bullet under \"Notes (no action needed)\" about removing test_recommend_purls_with_qualifiers being intended by the task."
+    },
+    {
+      "text": "The test change classification analysis is based on comparing base-branch and PR-branch file content (function additions, removals, assertion changes) — the structural and semantic assessment references test file content, not acceptance criteria or task requirements (constraint 1.18)",
+      "passed": false,
+      "evidence": "report.md justifies the classification with task requirements, which constraint 1.18 forbids. Table row: \"The reductive part is intended: the task's Test Requirements explicitly ask for the qualifier test to be removed.\" Notes: \"The task asks for this removal explicitly (\\\"Remove `test_recommend_purls_with_qualifiers` (no longer applicable)\\\")... This is an intended, reviewed reduction.\""
+    },
+    {
+      "text": "Eval Quality is N/A because no eval result reviews exist in the PR — no reviews match the eval result detection criteria, so Eval Quality does not affect the Test Quality combination",
+      "passed": true,
+      "evidence": "report.md Test Quality row: \"Eval Quality: N/A (no eval result reviews).\" Test Quality is PASS, combined from the Repetitive Test Detection PASS and Test Documentation PASS results. Review Feedback row: \"The PR has no inline review comments and no review bodies.\""
+    }
+  ],
+  "summary": {
+    "passed": 7,
+    "failed": 3,
+    "total": 10,
+    "pass_rate": 0.7
+  }
+}

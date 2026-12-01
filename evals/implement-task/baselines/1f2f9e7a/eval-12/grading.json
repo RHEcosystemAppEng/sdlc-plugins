@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "The symbol search analysis describes searching the target package for SEVERITY_ORDER (or severity ordering) before declaring a new constant — using find_symbol, search_for_pattern, or grep",
+      "passed": true,
+      "evidence": "symbol-search.md section 1 lists 'mcp__serena_backend__find_symbol(name_path_pattern=\"SEVERITY_ORDER\", include_body=true)' and 'mcp__serena_backend__search_for_pattern(substring_pattern=\"(?i)severity_?(order|rank|weight)\")', plus variant table (severity_order, SeverityOrder, string-literal pattern); performed 'per implement-task Step 4' before the Step 6 decision."
+    },
+    {
+      "text": "The symbol search analysis identifies the existing SEVERITY_ORDER definition in modules/fundamental/src/advisory/service/advisory.rs",
+      "passed": true,
+      "evidence": "symbol-search.md section 2: '**Definition**: `modules/fundamental/src/advisory/service/advisory.rs`' with 'SEVERITY_ORDER: &[&str] = &[\"critical\", \"high\", \"medium\", \"low\", \"none\"]'."
+    },
+    {
+      "text": "The plan imports or reuses the existing SEVERITY_ORDER constant from the advisory module rather than declaring a duplicate in the sbom service",
+      "passed": true,
+      "evidence": "plan.md Step 6: '**Reuse the existing constant; never redeclare it.**' and 'Import in `sbom/service/sbom.rs`: `use crate::advisory::service::advisory::SEVERITY_ORDER;`'; severity_rank helper uses SEVERITY_ORDER.iter().position(...)."
+    },
+    {
+      "text": "The plan does NOT declare a new SEVERITY_ORDER constant in modules/fundamental/src/sbom/service/sbom.rs or any other file when the existing one can be reused",
+      "passed": true,
+      "evidence": "No new const declaration appears in plan.md code snippets (only RemediationItem struct and severity_rank fn). symbol-search.md section 4: 'Redeclaring `SEVERITY_ORDER` in `sbom.rs` is rejected'; tests use literal expected lists, 'the test does not redefine a severity table'. Only potential change is visibility to pub(crate) of the existing constant."
+    },
+    {
+      "text": "The symbol search analysis covers the search scope — searching the package broadly (not just the file being edited) to find existing definitions",
+      "passed": true,
+      "evidence": "symbol-search.md section 1: 'Search scope: whole repo, with priority on `modules/fundamental/src/` (the crate that owns both `sbom` and `advisory`), `common/src/` (shared helpers), and `entity/src/`.' Section 2 also notes checking `sbom/`, `common/`, `package/`, `search/`."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

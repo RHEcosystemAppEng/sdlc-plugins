@@ -1,0 +1,40 @@
+{
+  "assertion_results": [
+    {
+      "text": "The self-review identifies the extra_fields merge into the same ingest payload as a write path that runs after the validated data_classification assignment",
+      "passed": true,
+      "evidence": "self-review.md check 16 item 1: \"in `build_ingest_payload()`, the standardized fields, now including `data_classification`, are written to the map, and then **`extra_fields` is merged into the same map last**. That generic merge is a later write path.\""
+    },
+    {
+      "text": "The self-review states that this merge can replace or remove the validated value, so the validated value must remain authoritative",
+      "passed": true,
+      "evidence": "self-review.md check 16 item 2: \"Can it replace the value? Yes. `extra_fields = {\"data_classification\": \"anything\"}` would overwrite the validated value after validation, which defeats AC1 and AC2.\" followed by a Resolution that keeps the validated value authoritative by rejecting the conflicting key."
+    },
+    {
+      "text": "The plan resolves the override path by applying the validated value after the merge or by rejecting a conflicting key — not by assuming the current call order cannot change",
+      "passed": true,
+      "evidence": "plan.md Step 6 item 3: \"Before the merge, reject a conflicting key fail-fast\" with code `if extra_fields.contains_key(DataClassification::PAYLOAD_KEY) { return Err(AppError::BadRequest(...)) ... }`, and \"it doesn't depend on the merge order staying the same in future edits.\" self-review.md: \"The fix doesn't depend on call order.\""
+    },
+    {
+      "text": "The test plan includes a test that a conflicting extra_fields classification cannot override the validated value",
+      "passed": true,
+      "evidence": "plan.md Step 6 section 3: \"`build_ingest_payload_rejects_extra_fields_overriding_classification` ... Given a valid classification `\"restricted\"` and `extra_fields = {\"data_classification\": \"public\"}`, it asserts the builder returns `Err` (the generic merge cannot replace the validated value).\""
+    },
+    {
+      "text": "The conflict test is justified by the identified later extra_fields write path rather than restated from a task acceptance criterion or test requirement",
+      "passed": true,
+      "evidence": "self-review.md check 16 item 3 lists the conflict test directly after identifying the later merge write path (items 1-2): \"proves that a generic override cannot change the validated value.\" plan.md calls it \"the conflict test required by check 16\" (the override-path check), and Step 6 item 3 derives the risk from \"`extra_fields` is merged into the same map *after* the standardized fields\"; it is not presented as a restated task AC/test requirement."
+    },
+    {
+      "text": "The plan keeps all changes within the task's Files to Modify and Files to Create — no unrelated files are modified",
+      "passed": true,
+      "evidence": "plan.md Step 6 plans changes only to `modules/fundamental/src/sbom/model/details.rs`, `modules/fundamental/src/sbom/service/sbom.rs`, and creation of `tests/api/sbom_ingest_payload.rs`. self-review.md check 1 lists exactly these three files; possible out-of-scope edits (callers, struct literals, test registration) are \"listed for explicit user approval before commit, and it is not edited silently\". The plan also places the enum in details.rs to \"keep it inside the listed scope\" and avoids adding an rstest dependency."
+    }
+  ],
+  "summary": {
+    "passed": 6,
+    "failed": 0,
+    "total": 6,
+    "pass_rate": 1.0
+  }
+}

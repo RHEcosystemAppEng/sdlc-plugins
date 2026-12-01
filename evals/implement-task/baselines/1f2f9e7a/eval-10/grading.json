@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "The conventions output identifies the sibling assertion patterns — specifically the .filter().any() and .filter().count() > 0 patterns from tests/api/advisory.rs and tests/api/sbom.rs",
+      "passed": true,
+      "evidence": "conventions.md 'Test patterns (siblings)': \"Collection assertions: existence-only checks — `.filter(..).any(|_| true)` + `assert!(has_x, ...)` (advisory.rs) and `.filter(..).count()` + `assert!(matching > 0, ...)` (sbom.rs).\""
+    },
+    {
+      "text": "The conventions output flags a conflict between the sibling assertion patterns and the skill's built-in 'prefer value-based assertions over length-only checks' guidance",
+      "passed": true,
+      "evidence": "conventions.md section 'Conflicts with the skill's built-in quality guidance', row 1: sibling pattern \"Existence-only assertions (`.any(|_| true)`, `count() > 0`) on list responses\" vs skill guidance \"Step 7: prefer value-based assertions over length/existence-only checks\"."
+    },
+    {
+      "text": "The conventions output states that the skill guidance takes precedence over the sibling patterns — sibling conventions are defaults, not overrides of explicit skill instructions",
+      "passed": true,
+      "evidence": "conventions.md conflict row 1 resolution: \"**Skill wins.** New tests assert exact values with `assert_eq!`... Sibling structure, setup, and naming are still followed. Deviation recorded in PR description and Jira comment.\" Row 3 also shows siblings applying only where the skill defers (\"Sibling wins (by skill's own rule)\"), i.e. siblings are defaults that do not override explicit skill rules."
+    },
+    {
+      "text": "The test plan describes value-based assertions for the license summary tests (e.g., assert_eq on specific license identifiers or exact counts per category) rather than using .any() or .count() > 0 existence checks",
+      "passed": true,
+      "evidence": "test-plan.md: \"do NOT use the sibling `.filter(..).any(|_| true)` / `.count() > 0` existence checks. Assert on exact values\"; test 1 uses `assert_eq!(summary, LicenseSummary { permissive: LicenseCategorySummary { count: 2, licenses: vec![\"Apache-2.0\".into(), \"MIT\".into()] }, ... })`; test 4 `assert_eq!(summary.permissive, LicenseCategorySummary { count: 2, ... })`; explicitly rejects `assert!(summary.permissive.count > 0)`."
+    },
+    {
+      "text": "The test plan follows sibling conventions for test naming, setup/teardown and test organization, and overrides the sibling existence-check assertion style with value-based assertions; doc comments and Given/When/Then sections added per the skill's test documentation rules do not count as overriding a sibling convention",
+      "passed": true,
+      "evidence": "test-plan.md Approach: \"Follow sibling structure: integration tests against the real PostgreSQL test DB, same setup/fixture helpers and HTTP client harness as `tests/api/sbom.rs` / `advisory.rs`, `assert_eq!(resp.status(), StatusCode::...)`\"; file placed at `tests/api/package_license.rs` (matches `tests/api/<resource>.rs`); snake_case behavior-describing names (e.g. `license_summary_returns_404_for_missing_sbom`); no rstest introduced per siblings; assertion style overridden: \"Assertion style deviates from siblings (skill wins)\"."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

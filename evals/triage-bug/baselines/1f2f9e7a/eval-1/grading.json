@@ -1,0 +1,55 @@
+{
+  "assertion_results": [
+    {
+      "text": "Bug parsing correctly extracts all four required sections (Description, Steps to Reproduce, Expected Result, Actual Result) using the heading formats from bug-template-mock.md (Step 1)",
+      "passed": true,
+      "evidence": "bug-parsing.md lines 37-48 list heading formats matching evals/triage-bug/files/bug-template-mock.md (`### **Issue Description**`, `### **Steps to Reproduce**`, `### **Expected Result**`, `### **Actual Result**`). Lines 52-77 mark each of the four FOUND and quote the content (trailing-whitespace description, 3 reproduction steps, expected 'Per CONVENTIONS.md §Migration Patterns...', actual 'convention is silently dropped')."
+    },
+    {
+      "text": "Bug validation confirms the issue type ID (10020) matches the Bug issue type ID from Bug Configuration (Step 1)",
+      "passed": true,
+      "evidence": "bug-parsing.md lines 21-23: 'Issue type on ACME-500: **Bug (ID: 10020)**', 'Bug issue type ID from Bug Configuration: **10020**', 'Result: **MATCH**'."
+    },
+    {
+      "text": "Investigation identifies the trailing-whitespace heading extraction as the root cause — line[3:] does not strip whitespace (Steps 2-3)",
+      "passed": true,
+      "evidence": "investigation.md lines 19-23: `section_name = line[3:]` and 'For input `## Migration Patterns  `, `line[3:]` gives \"Migration Patterns  \", which keeps the two trailing spaces. The behavior goes wrong at this point.' Line 53: 'Defect site: heading text is not normalized (no .strip() / .rstrip())'."
+    },
+    {
+      "text": "Root cause comment includes: what is broken (heading extraction does not strip trailing whitespace), where it is broken (plan-feature convention lookup), and how to verify the fix (reproducer test with whitespace in heading) (Step 4)",
+      "passed": true,
+      "evidence": "root-cause.md line 13-16 'What is broken: ... does not strip trailing whitespace from that text'; lines 24-30 Affected Files: plugins/sdlc-workflow/skills/plan-feature/SKILL.md convention conformance analysis / enrichment lookup; lines 41-50 Reproducer Strategy: fixture with `## Migration Patterns  ` heading, assert Implementation Notes contain the convention, fails before/passes after."
+    },
+    {
+      "text": "Task description has reproducer test as the FIRST acceptance criterion — before any fix criteria (Step 5 Acceptance Criteria ordering)",
+      "passed": true,
+      "evidence": "task-description.md line 97, first item under '## Acceptance Criteria': '- [ ] Reproducer test: a plan-feature eval using a CONVENTIONS.md with `## Migration Patterns  ` ... It fails before the fix and passes after.' Fix criteria follow at lines 98-99."
+    },
+    {
+      "text": "Task description has reproducer test as the FIRST test requirement — with explicit assertion guidance derived from the Steps to Reproduce (Step 5 Test Requirements ordering)",
+      "passed": true,
+      "evidence": "task-description.md line 103, first item under '## Test Requirements': 'Reproducer test (first): add the eval fixture ... heading `## Migration Patterns  ` (two trailing spaces) ... feature requiring a DB migration with foreign keys. Assert that the generated task's Implementation Notes **contain** `Per CONVENTIONS.md §Migration Patterns: ...` Before the fix, this assertion fails ... After the fix, it passes.'"
+    },
+    {
+      "text": "Task description includes a Bug Context section with Bug key (ACME-500), Steps to Reproduce, Expected/Actual Result, and Root Cause summary (Step 5 Bug Context extension)",
+      "passed": true,
+      "evidence": "task-description.md lines 107-113: '## Bug Context' with '**Bug**: [ACME-500](...)', '**Steps to Reproduce**: (1)...(3)', '**Expected Result**: ...', '**Actual Result**: ...', '**Root Cause**: plan-feature's CONVENTIONS.md heading extraction (`section_name = line[3:]`) does not strip trailing whitespace...'."
+    },
+    {
+      "text": "Task description sets Target Branch to main (Step 5 Target Branch)",
+      "passed": true,
+      "evidence": "task-description.md lines 25-26: '## Target Branch' followed by 'main'."
+    },
+    {
+      "text": "Task description output includes ai-generated-jira in the Jira API metadata block showing it would be passed as a label to jira.create_issue (Step 5 Task creation)",
+      "passed": true,
+      "evidence": "task-description.md lines 1-13: '# Jira API Metadata (jira.create_issue parameters)' JSON block containing '\"additional_fields\": { \"labels\": [\"ai-generated-jira\"] }'."
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "total": 9,
+    "pass_rate": 1.0
+  }
+}

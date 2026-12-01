@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "Investigation identifies two independent root causes: (1) convention reference formatter using wrong case transform, (2) task creation using Feature issue type ID instead of Task (Steps 2-4)",
+      "passed": true,
+      "evidence": "investigation.md Step 4: 'Root Cause #1 — Convention reference formatter slugifies section headings ... converts heading text to anchor/slug form (lowercase + hyphenation) instead of keeping the heading verbatim' (§migration-patterns vs §Migration Patterns); 'Root Cause #2 — Step 6a creates tasks with the Feature issue type ID ... Feature (10142) instead of Task (10050)'. Step 3 independence analysis concludes: 'these are **two independent root causes**'. Traces A and B in Step 2 show separate code paths."
+    },
+    {
+      "text": "Decomposition Guard is triggered because the two root causes are in different modules/code paths (Step 6)",
+      "passed": true,
+      "evidence": "decomposition-guard.md: 'Trigger: the investigation (Steps 2–4) found two distinct root causes in two different modules... This is not one root cause appearing in several files, so the guard applies.' investigation.md: 'The two paths share only the top-level entry point (/plan-feature).'"
+    },
+    {
+      "text": "Decomposition Guard presents both issues with their affected files/modules (Step 6)",
+      "passed": true,
+      "evidence": "decomposition-guard.md prompt lists '1. **Malformed convention references** ... (in `plugins/sdlc-workflow/skills/shared/convention-utils.md`, the convention formatter)' and '2. **Wrong issue type on created tasks** ... (in `plugins/sdlc-workflow/skills/plan-feature/SKILL.md`, Step 6a – Create the tasks)'."
+    },
+    {
+      "text": "Decomposition Guard offers the user two options: Proceed with single Task or Split into separate Bugs (Step 6)",
+      "passed": true,
+      "evidence": "decomposition-guard.md prompt: 'Options: 1. **Proceed** — create a single Task covering all fixes 2. **Split** — I recommend creating separate Bugs for each independent issue, then triaging each one individually. Choose (1/2):'"
+    },
+    {
+      "text": "The skill does NOT silently create a single Task bundling both fixes — it waits for user input (Step 6 stop rule)",
+      "passed": true,
+      "evidence": "decomposition-guard.md: 'No Task has been created yet.' investigation.md 'Step 5 onward — Held behind the decomposition guard': 'the skill must **not** silently create one Task that bundles both fixes ... Task generation (Step 5), linking (5b) and the digest (5c) wait until the user answers the decomposition guard prompt'. Only investigation.md and decomposition-guard.md exist in outputs; no task-creation artifact."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

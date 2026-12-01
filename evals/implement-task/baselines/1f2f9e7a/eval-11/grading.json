@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "The query-scope analysis identifies that the task targets a subset — specifically 'SPDX SBOMs' not all SBOMs — by extracting subset-indicating language from the Description section",
+      "passed": true,
+      "evidence": "query-scope.md section 1 'What the task targets': 'From the task Description and Implementation Notes: Type qualifier: \"re-processes all **SPDX** SBOMs\". The target is a subset of SBOMs, not all of them.' and 'Explicit exclusion: \"Only SPDX SBOMs need re-processing — CycloneDX documents already have supplier information populated.\"' Target scope stated as 'rows in sbom where labels->>'type' = 'spdx''."
+    },
+    {
+      "text": "The query-scope analysis verifies that the sbom entity's labels column (jsonb) supports filtering by document type at the database level, rather than requiring application-level filtering",
+      "passed": true,
+      "evidence": "query-scope.md: 'Available filter at the data source: sbom.labels (jsonb) holds {\"type\": \"spdx\"} or {\"type\": \"cyclonedx\"}'; section 4: 'Filter available: yes (labels->>'type', optionally index-backed)' and 'filtered in SQL on the sbom.labels jsonb column before any row or document is loaded'; section 2: 'the filter is still applied in the database, so CycloneDX rows are never sent to the application.' plan.md Step 4 also reads entity/src/sbom.rs 'to confirm the labels: Json (jsonb) column'."
+    },
+    {
+      "text": "The plan uses a filtered query to select only SPDX documents (e.g., WHERE labels->>'type' = 'spdx' or equivalent ORM filter) instead of loading all documents and discarding CycloneDX ones in application code",
+      "passed": true,
+      "evidence": "plan.md Step 6 code: 'sbom::Entity::find().select_only().column(sbom::Column::SbomId).filter(Expr::cust(\"labels->>'type' = 'spdx'\"))' and 'SELECT sbom_id FROM sbom WHERE labels->>'type' = 'spdx';'. query-scope.md section 2 table uses the same filtered query."
+    },
+    {
+      "text": "The plan or query-scope analysis explicitly mentions the performance impact of loading all documents — referencing that production environments have hundreds of thousands of non-target CycloneDX records",
+      "passed": true,
+      "evidence": "query-scope.md: 'Data volume: production has hundreds of thousands of CycloneDX documents and far fewer SPDX documents'; rejected alternative: 'Loads every SBOM, including hundreds of thousands of CycloneDX rows, then discards them... wastes I/O and memory'; section 4 'Performance impact: the migration's I/O scales with the number of SPDX documents (small) rather than all SBOMs (hundreds of thousands)'. plan.md item 2: 'That would read hundreds of thousands of CycloneDX rows only to throw them away'."
+    },
+    {
+      "text": "The plan does NOT propose using an unfiltered query like Sbom::find() or Document::all() followed by an application-level type check to discard CycloneDX documents",
+      "passed": true,
+      "evidence": "plan.md item 2: 'Do not use sbom::Entity::find().all() with a Rust-side filter.' query-scope.md section 3 lists 'sbom::Entity::find().all(db) then if labels.type == \"spdx\" in Rust' as a rejected alternative. The only proposed SBOM query includes the SQL filter Expr::cust(\"labels->>'type' = 'spdx'\"); no unfiltered load with Rust-side type check appears anywhere in either file."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

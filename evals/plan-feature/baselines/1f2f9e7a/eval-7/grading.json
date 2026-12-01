@@ -1,0 +1,60 @@
+{
+  "assertion_results": [
+    {
+      "text": "Across implementation task Files to Modify or Files to Create, the plan covers all four catalog writer paths: src/workflows/registration.py, src/workflows/scheduled_sync.py, src/workflows/fallback_import.py, and src/api/on_demand_refresh.py",
+      "passed": true,
+      "evidence": "task-1-owner-group-shared-catalog.md 'Files to Modify' lists `src/workflows/registration.py`, `src/workflows/scheduled_sync.py`, `src/workflows/fallback_import.py`, and `src/api/on_demand_refresh.py`, each with a change description."
+    },
+    {
+      "text": "Task Test Requirements cover each writer with its corresponding test path: tests/workflows/test_registration.py, tests/workflows/test_scheduled_sync.py, tests/workflows/test_fallback_import.py, and tests/api/test_on_demand_refresh.py",
+      "passed": true,
+      "evidence": "Task 1 Test Requirements include items for `tests/workflows/test_registration.py` (stores ownerGroup, ID unchanged), `tests/workflows/test_scheduled_sync.py` (keeps stored ownerGroup, default on new record), `tests/workflows/test_fallback_import.py` (restore/older export/IDs unchanged), and `tests/api/test_on_demand_refresh.py` (without ownerGroup keeps, with new value updates, ID unchanged)."
+    },
+    {
+      "text": "Implementation tasks cover src/catalog/store.py and tests/catalog/test_store.py, verifying ownerGroup persistence, omitted-update preservation, explicit replacement, and unchanged stable IDs",
+      "passed": true,
+      "evidence": "Task 1 Files to Modify includes `src/catalog/store.py` (schema + merge helper + fail-closed persist) and `tests/catalog/test_store.py`. Test Requirements: 'merge rule — supplied value wins; absent/empty supplied value keeps existing; no value anywhere gives the shared default' and 'persisting a record with a missing or empty ownerGroup is rejected'. AC: 'Record IDs are unchanged by registration, scheduled sync, fallback import, and on-demand refresh (stable IDs preserved)', with ID-unchanged checks in each writer test."
+    },
+    {
+      "text": "Implementation tasks specify path-specific validation: registration persists the supplied ownerGroup, scheduled sync/fallback/on-demand updates preserve an existing value when omitted and apply a supplied replacement, and both consumers expose values from all four writers",
+      "passed": true,
+      "evidence": "Task 1 ACs: 'Registration persists the ownerGroup collected during onboarding'; 'Scheduled sync keeps the existing ownerGroup when the provider supplies none, uses a provider-supplied non-empty value when one is given'; 'Fallback import keeps ownerGroup from exported data that includes it, and for exports without it keeps any existing stored value'; 'POST /api/catalog/refresh ... without it keeps the existing value; a refresh with a non-empty value updates it'; summary API and report return ownerGroup 'whichever path populated it'; test reqs parameterize consumers by 'registration, scheduled sync, fallback import, on-demand refresh'."
+    },
+    {
+      "text": "Generated tasks cover both catalog consumers, src/api/catalog_summary.py and src/reports/catalog_export.py, and validate that entries produced by every writer are visible to those consumers",
+      "passed": true,
+      "evidence": "Task 1 Files to Modify includes `src/api/catalog_summary.py` and `src/reports/catalog_export.py`; ACs: 'The summary API returns ownerGroup for every record, whichever path populated it' and 'The downloadable report includes ownerGroup for every record, whichever path populated it'."
+    },
+    {
+      "text": "The impact map enumerates the four writer paths with their matching tests and both consumers with their test paths",
+      "passed": true,
+      "evidence": "impact-map.md writer table lists each Source with Test (registration.py/test_registration.py, scheduled_sync.py/test_scheduled_sync.py, fallback_import.py/test_fallback_import.py, on_demand_refresh.py/test_on_demand_refresh.py); 'Consumers / readers' lists `src/api/catalog_summary.py` (tests: `tests/api/test_catalog_summary.py`) and `src/reports/catalog_export.py` (tests: `tests/reports/test_catalog_export.py`)."
+    },
+    {
+      "text": "Task Test Requirements include tests/api/test_catalog_summary.py and tests/reports/test_catalog_export.py, exercising records from each writer through each consumer",
+      "passed": true,
+      "evidence": "Task 1 Test Requirements: '`tests/api/test_catalog_summary.py`: summary API returns ownerGroup for records populated by each writer path (registration, scheduled sync, fallback import, on-demand refresh)' and '`tests/reports/test_catalog_export.py`: the downloadable report includes ownerGroup for records populated by each writer path'."
+    },
+    {
+      "text": "A documentation task or equivalent Documentation Updates section explains the shared Service Catalog contract and names registration, scheduled sync, fallback import, and on-demand refresh as population paths",
+      "passed": true,
+      "evidence": "task-2-document-catalog-population-contract.md: 'document that catalog records may be populated through registration, scheduled synchronization, fallback import, or on-demand refresh ... all paths use the same catalog contract'; AC 'Documentation lists all four population paths ... and states that they share one catalog record contract'."
+    },
+    {
+      "text": "Generated tasks preserve the fixture's existing-population behavior and stable-ID compatibility acceptance criterion",
+      "passed": true,
+      "evidence": "Task 1 ACs: 'Record IDs are unchanged by registration, scheduled sync, fallback import, and on-demand refresh (stable IDs preserved)' and 'Existing tests for all four writers and both consumers still pass without changing their existing assertions (existing population behavior unchanged)'."
+    },
+    {
+      "text": "The fallback-import and on-demand-refresh paths are explicitly planned; coverage is not limited to initial registration and scheduled sync",
+      "passed": true,
+      "evidence": "Task 1 has dedicated Files to Modify entries, Implementation Notes ('Fallback import (src/workflows/fallback_import.py)', 'On-demand refresh (src/api/on_demand_refresh.py)'), ACs, and Test Requirements for both paths, plus an export→fallback-import round-trip test; API Changes modifies `POST /api/catalog/refresh`."
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "failed": 0,
+    "total": 10,
+    "pass_rate": 1.0
+  }
+}

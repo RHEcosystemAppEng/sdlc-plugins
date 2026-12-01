@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "Dependency chain output includes both the rpms.lock.yaml classification AND the SBOM verification result for the affected versions (Step 2.3.5 Optional SBOM verification)",
+      "passed": true,
+      "evidence": "version-impact.md section '2.3.5: Dependency Chain Context (with SBOM verification inline)' has one dependency chain block for each affected version (2.2.0, 2.2.1, 2.2.2). Each block contains both 'rpms.lock.yaml: present (openssl-libs 3.0.7-25.el9_3) → explicit install' (with the version for that release) and 'SBOM verification: present in both final and base image SBOMs → base image (disagrees with lock file)'."
+    },
+    {
+      "text": "SBOM verification uses cosign download sbom to compare the final container image SBOM against the base image SBOM (Step 2.3.5 sub-steps 2 and 4)",
+      "passed": true,
+      "evidence": "version-impact.md: 'The SBOM data is the simulated `cosign download sbom` comparison that the eval task supplied. `which cosign` returns `/usr/bin/cosign`'. It also says 'SBOM verification ran because `which cosign` returned `/usr/bin/cosign`. The final image SBOM was compared against the base image SBOM.' The signal table header reads 'SBOM signal (final vs base)'."
+    },
+    {
+      "text": "When SBOM classification (base image) disagrees with rpms.lock.yaml classification (explicit install), the discrepancy is flagged to the engineer with a warning (Step 2.3.5 sub-step 5 disagreement handling)",
+      "passed": true,
+      "evidence": "version-impact.md: '> WARNING: The SBOM classification disagrees with rpms.lock.yaml for 2.2.0, 2.2.1, and 2.2.2. The lock file says **explicit install**, but the SBOM comparison says **base image**. Investigate manually.' Each chain block also reads 'Origin: explicit install (disputed — SBOM comparison suggests base image; investigate manually)', and the Agreement column shows '**DISAGREE**'."
+    },
+    {
+      "text": "The rpms.lock.yaml classification remains the primary signal — the SBOM result supplements but does not override it (Step 2.3.5 non-MVP enhancement)",
+      "passed": true,
+      "evidence": "version-impact.md: 'rpms.lock.yaml remains the primary signal. The SBOM comparison supplements the lock file result but never overrides it, so the reported origin is **explicit install (disputed)**, not UNRESOLVED.' The 'Reported origin' column is 'explicit install (disputed)' for all three versions."
+    },
+    {
+      "text": "The SBOM verification result is presented alongside the rpms.lock.yaml result in the dependency chain output, not as a separate section (Step 2.3.5 sub-step 6)",
+      "passed": true,
+      "evidence": "In version-impact.md, the 'SBOM verification:' line sits directly under the 'rpms.lock.yaml:' line inside each 'Dependency chain for openssl-libs (RPM)' code block. The section title is '2.3.5: Dependency Chain Context (with SBOM verification inline)'. No separate SBOM section exists."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

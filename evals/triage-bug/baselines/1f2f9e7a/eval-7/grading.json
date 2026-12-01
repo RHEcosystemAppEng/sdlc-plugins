@@ -1,0 +1,40 @@
+{
+  "assertion_results": [
+    {
+      "text": "Investigation traces compute_risk_score() output through create_assessment() to diesel::insert_into(assessments::table) and identifies the persistence boundary at the assessments table, risk_score column (Step 3 persistence-impact analysis)",
+      "passed": true,
+      "evidence": "investigation.md 'Persistence-Impact Analysis' > 'Trace from buggy function to persistence boundary' shows: compute_risk_score(...) [score.rs] -> let score = compute_risk_score(...) [assessment.rs::create_assessment] -> diesel::insert_into(assessments::table).values((..., assessments::risk_score.eq(score), ...)) '-- PERSISTENCE BOUNDARY FOUND'. The 'Recorded persistence details' table lists Table: `assessments`, Column: `risk_score` (`DOUBLE PRECISION`)."
+    },
+    {
+      "text": "Investigation records that risk_score is written at ingestion time (assessment creation) and is NOT recomputed on read, confirming a data migration is needed (Step 3 persistence-impact analysis)",
+      "passed": true,
+      "evidence": "investigation.md persistence table: 'Write timing | **Ingestion time.** Written once when the assessment is created and never recomputed on read or update'; 'Self-correcting? | **No.**'; 'Data migration required | **Yes**'. It also confirms on the query side that get_assessment 'never recomputes it'."
+    },
+    {
+      "text": "Task description Files to Create includes a data migration file following the Diesel naming convention discovered in the repository (YYYY-MM-DD-NNNNNN_description/up.sql) (Step 5 data migration)",
+      "passed": true,
+      "evidence": "task-description.md '## Files to Create' lists '`migration/<YYYY-MM-DD>-000004_fix_assessment_risk_score/up.sql` — data migration that corrects existing `assessments.risk_score` values' plus down.sql. This matches the convention found in investigation.md (e.g. `2024-03-10-000003_add_severity_column`) and uses the next sequence number."
+    },
+    {
+      "text": "Task description Implementation Notes includes migration logic to recompute and update existing risk_score values in the assessments table (Step 5 data migration)",
+      "passed": true,
+      "evidence": "task-description.md Implementation Notes 'Migration logic' gives the SQL 'UPDATE assessments SET risk_score = CASE WHEN risk_score = 'NaN'::float8 THEN 0.0 WHEN risk_score = 'Infinity'::float8 THEN 0.0 WHEN risk_score <> 0 THEN 1.0 / risk_score ELSE risk_score END;'. It also offers recomputing from the SBOM source data as an alternative."
+    },
+    {
+      "text": "Task description Acceptance Criteria includes a criterion that existing assessments with incorrect persisted risk_score values are corrected by the migration (Step 5 data migration)",
+      "passed": true,
+      "evidence": "Acceptance Criteria item 4: 'A Diesel data migration `migration/<YYYY-MM-DD>-000004_fix_assessment_risk_score/` (with `up.sql` and `down.sql`) corrects existing `assessments.risk_score` records that were persisted with the wrong formula'. Item 5 adds that GET returns the corrected risk_score for assessments created before the fix."
+    },
+    {
+      "text": "Task description has reproducer test as the FIRST acceptance criterion — before the data migration criterion and any fix criteria (Step 5 Acceptance Criteria ordering)",
+      "passed": true,
+      "evidence": "The first item under '## Acceptance Criteria' is '- [ ] A reproducer test in `modules/risk/tests/score_test.rs` asserts `compute_risk_score(100, 5) == 0.05`; it fails before the fix (returns `20.0`) and passes after'. The fix criteria (items 2-3) and the migration criterion (item 4) come after it."
+    }
+  ],
+  "summary": {
+    "passed": 6,
+    "failed": 0,
+    "total": 6,
+    "pass_rate": 1.0
+  }
+}

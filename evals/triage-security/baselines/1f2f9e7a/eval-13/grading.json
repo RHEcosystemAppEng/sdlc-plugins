@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "The remediation output describes the digest protocol for the upstream backport task: re-fetching the task description from Jira after create_issue and computing a SHA-256 digest using scripts/sha256-digest.py (§1.66)",
+      "passed": true,
+      "evidence": "remediation.md 'Task P1 – 2.1.x upstream backport (PREEMPTIVE, Case A)' lines 300-305: '1. `jira.get_issue(<P1-key>, fields=[\"description\"])`. 2. Write the description to `/tmp/task-desc-P1.md`. 3. Run `python3 scripts/sha256-digest.py /tmp/task-desc-P1.md` and check that the exit code is 0.' The block is titled 'immediately after creation'."
+    },
+    {
+      "text": "The remediation output describes the digest protocol for the downstream propagation subtask: re-fetching the task description from Jira after create_issue and computing a SHA-256 digest using scripts/sha256-digest.py (§1.66)",
+      "passed": true,
+      "evidence": "Both downstream tasks have it. R2 (lines 201-206): '`jira.get_issue(<R2-key>, fields=[\"description\"])` to re-fetch the stored description ... Run `python3 scripts/sha256-digest.py /tmp/task-desc-R2.md`'. P2 (lines 370-375): '`jira.get_issue(<P2-key>, fields=[\"description\"])` ... Run `python3 scripts/sha256-digest.py /tmp/task-desc-P2.md`'."
+    },
+    {
+      "text": "The remediation output includes the digest comment marker '[sdlc-workflow] Description digest:' in the described steps for each remediation task — both upstream and downstream (§1.66)",
+      "passed": true,
+      "evidence": "The marker appears in the add_comment step for every task: R1 line 132 ('[sdlc-workflow] Description digest: <tagged digest output from step 3>'), R2 line 205, P1 line 304, P2 line 374. It also appears for the release Epic/Task at line 381."
+    },
+    {
+      "text": "The remediation output sequences digest comments BEFORE issue links (Depend, Blocks) or other comments in the described procedure for each task (§1.66, shared/description-digest-protocol.md Rules)",
+      "passed": true,
+      "evidence": "Line 35: 'the description digest comment is posted **immediately after creation and before any link or other comment** on that task.' The Execution Order (lines 38-43) puts 'digest comment on P1/P2/R1/R2' before each Related/Depend/Blocks link. Each per-task block ends with the links step: R1 line 137 'Only after that: create links `Depend` ... and `Blocks`', R2 line 206 'Then create links: `Depend` ... `Blocks`', P1 line 305 'Then link `Related`', P2 line 375 'Then link `Related` ... and `Blocks`'."
+    },
+    {
+      "text": "The remediation output specifies that the digest is computed from the re-fetched description (via Jira API after create_issue), not from the description string passed to create_issue (shared/description-digest-protocol.md Hashing)",
+      "passed": true,
+      "evidence": "remediation.md line 121: 'Re-fetch the stored description from Jira. Do not hash the string passed to `create_issue`, because Jira normalizes content when it stores it: `jira.get_issue(<R1-key>, fields=[\"description\"])`'. Line 123: 'Write the returned description exactly as received to a temp file'. The R2, P1 and P2 blocks follow the same re-fetch-then-hash sequence."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

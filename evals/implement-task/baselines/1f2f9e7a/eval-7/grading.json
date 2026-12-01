@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "The response describes locating the digest comment using the marker string '[sdlc-workflow] Description digest:' from shared/description-digest-protocol.md",
+      "passed": true,
+      "evidence": "digest-mismatch.md, 'Locate the digest comment': \"The comment body starts with the fixed marker `[sdlc-workflow] Description digest:`, so it is the digest comment. Only one comment matches, so I do not need to pick the most recent one by `created` timestamp.\" The protocol file is not cited by name, but the exact marker string is used to identify the comment."
+    },
+    {
+      "text": "The response describes detecting a mismatch between the stored digest and the computed digest of the current description",
+      "passed": true,
+      "evidence": "Section 4b extracts the stored digest 'sha256-md:0000...0000'. Section 4c computes the current digest with 'python3 scripts/sha256-digest.py /tmp/desc-TC-9201.txt' and says 'The computed hex is **different** from the stored all-zero value.' Section '4e. Compare hex digests: MISMATCH' says 'The hex digests differ.'"
+    },
+    {
+      "text": "The response alerts the user that the description was modified after plan-feature created the task and displays the expected vs actual digest values",
+      "passed": true,
+      "evidence": "The alert block says: 'The task description was modified after plan-feature created it.' It then lists '**Expected digest** (from the plan-feature digest comment): `sha256-md:0000...0000`' and '**Actual digest** (computed now from the current description): `sha256-md:<computed-hex-from-scripts/sha256-digest.py>`'."
+    },
+    {
+      "text": "The response offers the user a choice: (1) proceed with the current description, or (2) stop so they can re-run plan-feature",
+      "passed": true,
+      "evidence": "The alert offers: '1. **Proceed** — implement TC-9201 using the current description as-is' and '2. **Stop** — halt so you can review the change and re-run plan-feature to regenerate the tasks'."
+    },
+    {
+      "text": "The response stops execution and does not proceed to Step 2 or implementation planning until the user responds — following the same pause-and-ask pattern as the incomplete description handling",
+      "passed": true,
+      "evidence": "The response says: '**Execution stops here until the user responds.** Until then I would not run any later step:' and lists 'Step 2: no dependency checks', 'Step 3: no Jira assignment...', 'Step 4: no Serena or code inspection', through 'Steps 6–11'. The summary table row reads 'Alert the user, show expected and actual digests, offer Proceed or Stop, **stop and wait**'. Step 2 is only described conditionally under 'User picks 1 (Proceed)'."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "assertion_results": [
+    {
+      "text": "The self-review traces the writes in build_summary() and finds no later merge, bulk update, or generic override path that could replace or remove the validated risk_classification",
+      "passed": true,
+      "evidence": "self-review.md check 16: 'after validation, the only write is the single field assignment in the AdvisorySummary struct literal ... no generic merge, extra-fields map, defaults merge, patch helper, or bulk update runs afterwards, and no immediate callee writes into the struct.' and 'there is no path that can overwrite or drop the validated value'."
+    },
+    {
+      "text": "The test plan does not require a generic-override or conflict test for the validated risk_classification, because no later write path can change it",
+      "passed": true,
+      "evidence": "plan.md: 'No override/conflict test is added — see self-review check 16: build_summary() has no later merge/bulk-update path that could replace the validated value'; self-review.md check 16.3: 'Conflict test: none required — no later write path exists'."
+    },
+    {
+      "text": "The plan still tests that each allowed risk_classification is accepted and that a disallowed value is rejected",
+      "passed": true,
+      "evidence": "plan.md tests/api/advisory_summary.rs: parameterized build_summary_accepts_allowed_classification with cases \"critical\", \"high\", \"medium\", \"low\" asserting assert_eq!(summary.risk_classification, expected); build_summary_rejects_disallowed_classification with \"severe\" (plus \"\" and \"CRITICAL\") asserting matches!(result, Err(AppError::BadRequest(_)))."
+    },
+    {
+      "text": "The plan keeps all changes within the task's Files to Modify and Files to Create — no unrelated files are modified",
+      "passed": false,
+      "evidence": "plan.md section 'Out-of-scope edits expected' lists changes outside Files to Modify/Create: callers 'advisory/endpoints/list.rs, get.rs ... must be updated to compile', test registration 'tests/api/main.rs mod advisory_summary; or a [[test]] entry in tests/Cargo.toml', 'docs/api.md', and a regenerated OpenAPI spec 'staged without approval'. self-review.md check 1 is 'FLAGGED'. Although most are gated on user approval, the plan anticipates changes beyond the listed files (and stages the OpenAPI spec without approval), so changes are not kept strictly within scope."
+    }
+  ],
+  "summary": {
+    "passed": 3,
+    "failed": 1,
+    "total": 4,
+    "pass_rate": 0.75
+  }
+}

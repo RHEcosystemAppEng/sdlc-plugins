@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "Sibling check correctly classifies TC-8001 as a different-stream companion (stream [rhtpa-2.2] vs current issue's [rhtpa-2.1]), not a same-stream duplicate (Step 4)",
+      "passed": true,
+      "evidence": "sibling-check.md Classification: \"Current issue TC-8006: `[rhtpa-2.1]`, stream 2.1.x\" and \"TC-8001: `[rhtpa-2.2]`, stream 2.2.x, so it is a **different-stream sibling (companion tracker)**\"; 4.1: \"There are no same-stream siblings, so **no Duplicate closure**.\""
+    },
+    {
+      "text": "Step 4.2 checks the current issue's existing issuelinks before attempting to create a 'Related' link to TC-8001 (§1.58)",
+      "passed": true,
+      "evidence": "sibling-check.md section '4.2.1 – Existing-link check (idempotent linking)': \"Checked the `issuelinks` array on TC-8006 from the Step 1 issue data\" with table row 1990401 | Related | outward | TC-8001, and match criteria type.name == \"Related\" and outwardIssue.key == TC-8001 both yes."
+    },
+    {
+      "text": "Step 4.2 detects the pre-existing 'Related' link to TC-8001 and skips link creation — does NOT call jira.create_link (§1.58)",
+      "passed": true,
+      "evidence": "sibling-check.md: \"A matching link already exists.\" and \"**No `jira.create_link` call is proposed or made.**\"; mutations summary: \"Create Related link TC-8006 ↔ TC-8001 | **Skipped** because the link already exists (ID 1990401)\". triage-outcome.md: \"No `jira.create_link(...)` call is issued\"."
+    },
+    {
+      "text": "The output includes a log message indicating the link was skipped because it already exists (e.g., 'Related link to TC-8001 already exists — skipping')",
+      "passed": true,
+      "evidence": "sibling-check.md and triage-outcome.md both contain the logged message: > \"Related link to TC-8001 already exists — skipping\""
+    },
+    {
+      "text": "The sibling landscape table is still presented to the engineer despite the link already existing — the idempotent check only affects link creation, not the sibling summary",
+      "passed": true,
+      "evidence": "sibling-check.md section '4.2.3 – Sibling landscape' presents \"CVE-2026-31812 companion issues:\" table with rows TC-8006 (2.1.x, New) and TC-8001 (2.2.x, In Progress, \"Related (pre-existing)\"). triage-outcome.md: \"the sibling landscape table was presented, showing the link as 'Related (pre-existing)'\"."
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}

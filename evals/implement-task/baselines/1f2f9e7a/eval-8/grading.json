@@ -1,0 +1,35 @@
+{
+  "assertion_results": [
+    {
+      "text": "The plan identifies that describing_packages() and suppliers() are private functions in modules/ingestor/src/graph/sbom/mod.rs that need to be made public",
+      "passed": true,
+      "evidence": "plan.md Step 6 '### 1. `modules/ingestor/src/graph/sbom/mod.rs` (modify)': '`fn describing_packages(sbom: &Sbom) -> Vec<PackageRef>` -> `pub fn describing_packages(...)`' and '`fn suppliers(sbom: &Sbom) -> Vec<SupplierInfo>` -> `pub fn suppliers(...)`'. reuse-decision.md Reasoning #2: 'They are private but the dependency already exists.' and Decision: 'Make `describing_packages()` and `suppliers()` public in `modules/ingestor/src/graph/sbom/mod.rs`'."
+    },
+    {
+      "text": "The plan checks or acknowledges that migration/Cargo.toml already depends on trustify-module-ingestor — the dependency relationship is explicitly verified before deciding to reuse",
+      "passed": true,
+      "evidence": "reuse-decision.md Reasoning #2: '`migration/Cargo.toml` already has `trustify-module-ingestor = { path = \"../modules/ingestor\" }`. I would confirm this in Step 4 by reading `migration/Cargo.toml` (and `cargo metadata`) before editing. Making the functions public adds **no new cross-crate dependency**, so the \"inline a local copy\" exception does not apply.' plan.md Step 4 item 5: 'Read `migration/Cargo.toml` to confirm the `trustify-module-ingestor = { path = \"../modules/ingestor\" }` dependency.'"
+    },
+    {
+      "text": "The reuse decision recommends making describing_packages() and suppliers() public (pub fn) rather than duplicating them, because the dependency already exists",
+      "passed": true,
+      "evidence": "reuse-decision.md Decision: 'Make `describing_packages()` and `suppliers()` public ... and import them from the `migration` crate. Do NOT duplicate them.' Applicable rule cites 'When its package is already a dependency (check `Cargo.toml`, ...), make it public', and Reasoning #2 ties the decision to the existing dependency. 'How the change is made': 'Change `fn describing_packages(...)` to `pub fn describing_packages(...)`'."
+    },
+    {
+      "text": "The plan does NOT propose copying or inlining the function bodies into the migration crate — duplication is explicitly rejected",
+      "passed": true,
+      "evidence": "reuse-decision.md: 'Do NOT duplicate them.' and Trade-off: 'Duplicating the code would fix that risk by freezing a copy, but it would break the Acceptance Criterion and the Reuse rule.' plan.md Step 6: 'The helper only maps the output of the imported `suppliers()`. It does **not** re-implement any extraction.' and AC table: 'No copied logic (see reuse-decision.md)'. No contradictory proposal to inline found."
+    },
+    {
+      "text": "The reuse decision references the DRY principle or explains that reuse ensures future bug fixes apply in one place",
+      "passed": true,
+      "evidence": "reuse-decision.md Reasoning #3: '**Duplicating would create two copies to maintain.** If the ingestor's extraction logic changed (bug fix, new SBOM format, new supplier field), the migration copy would silently drift and the `sbom_supplier` table would no longer match what ingestion produces.'"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "total": 5,
+    "pass_rate": 1.0
+  }
+}
