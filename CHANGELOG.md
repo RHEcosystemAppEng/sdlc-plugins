@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-01
+
+### Changed
+
+- Release process: the version bump now lands through a pull request, and the push, fetch and
+  remote steps are spelled out explicitly
+
+### Fixed
+
+- `triage-security`: remediation Tasks linked from sibling Vulnerabilities are now part of the
+  trusted Fullsend bundle, so linking or label-editing them no longer aborts every poll with
+  `unauthorized action target`
+- `triage-security`: a moved issue returned under a different key, or a deleted or
+  permission-restricted link, is skipped instead of widening the trusted target set or aborting
+  the poll
+- `triage-security`: when the cosign SBOM comparison disagrees with `rpms.lock.yaml`, the lock-file
+  classification stays the reported origin (marked disputed) rather than an unresolved tie
+
 ## [0.14.1] - 2026-11-27
 
 ### Added
