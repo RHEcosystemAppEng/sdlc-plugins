@@ -4,6 +4,10 @@ These templates define the Jira Task descriptions created during CVE triage
 (Step 8, Case A). Tasks follow `task-description-template.md` so that
 `/implement-task` can parse them directly.
 
+`<plugin-root>` in the commands below is the absolute path of this plugin — the
+directory the running skill's `SKILL.md` names as `${CLAUDE_PLUGIN_ROOT}`. This
+file is read at runtime, so that token is not substituted inside it.
+
 The number of tasks depends on the ecosystem type:
 
 - **Source dependency ecosystems** (Cargo, npm): create **two** tasks —
@@ -378,7 +382,7 @@ upstream_task = jira.create_issue(
 # 1a. Post description digest comment (before links or other comments)
 upstream_desc = jira.get_issue(<upstream-task-key>, fields=["description"])
 # Write description to temp file and compute digest
-python3 scripts/sha256-digest.py /tmp/task-desc.md  # → sha256-md:<hex> or sha256-adf:<hex>
+python3 <plugin-root>/scripts/sha256-digest.py /tmp/task-desc.md  # → sha256-md:<hex> or sha256-adf:<hex>
 jira.add_comment(<upstream-task-key>, "[sdlc-workflow] Description digest: <tagged-digest>")
 
 # 2. Downstream propagation subtask
@@ -393,7 +397,7 @@ downstream_task = jira.create_issue(
 
 # 2a. Post description digest comment (before links or other comments)
 downstream_desc = jira.get_issue(<downstream-task-key>, fields=["description"])
-python3 scripts/sha256-digest.py /tmp/task-desc.md
+python3 <plugin-root>/scripts/sha256-digest.py /tmp/task-desc.md
 jira.add_comment(<downstream-task-key>, "[sdlc-workflow] Description digest: <tagged-digest>")
 ```
 
@@ -415,7 +419,7 @@ bump_task = jira.create_issue(
 
 # 1a. Post description digest comment (before links or other comments)
 bump_desc = jira.get_issue(<bump-task-key>, fields=["description"])
-python3 scripts/sha256-digest.py /tmp/task-desc.md
+python3 <plugin-root>/scripts/sha256-digest.py /tmp/task-desc.md
 jira.add_comment(<bump-task-key>, "[sdlc-workflow] Description digest: <tagged-digest>")
 
 # 2. Downstream propagation subtask (same template as upstream backport flow)
@@ -430,7 +434,7 @@ downstream_task = jira.create_issue(
 
 # 2a. Post description digest comment (before links or other comments)
 downstream_desc = jira.get_issue(<downstream-task-key>, fields=["description"])
-python3 scripts/sha256-digest.py /tmp/task-desc.md
+python3 <plugin-root>/scripts/sha256-digest.py /tmp/task-desc.md
 jira.add_comment(<downstream-task-key>, "[sdlc-workflow] Description digest: <tagged-digest>")
 ```
 
@@ -448,7 +452,7 @@ task = jira.create_issue(
 
 # Post description digest comment (before links or other comments)
 task_desc = jira.get_issue(<task-key>, fields=["description"])
-python3 scripts/sha256-digest.py /tmp/task-desc.md
+python3 <plugin-root>/scripts/sha256-digest.py /tmp/task-desc.md
 jira.add_comment(<task-key>, "[sdlc-workflow] Description digest: <tagged-digest>")
 ```
 
@@ -506,7 +510,7 @@ upstream_task = jira.create_issue(
 
 # Post description digest comment (before links or other comments)
 upstream_desc = jira.get_issue(<upstream-task-key>, fields=["description"])
-python3 scripts/sha256-digest.py /tmp/task-desc.md
+python3 <plugin-root>/scripts/sha256-digest.py /tmp/task-desc.md
 jira.add_comment(<upstream-task-key>, "[sdlc-workflow] Description digest: <tagged-digest>")
 
 # System package ecosystems — preemptive variant
@@ -521,7 +525,7 @@ task = jira.create_issue(
 
 # Post description digest comment (before links or other comments)
 task_desc = jira.get_issue(<task-key>, fields=["description"])
-python3 scripts/sha256-digest.py /tmp/task-desc.md
+python3 <plugin-root>/scripts/sha256-digest.py /tmp/task-desc.md
 jira.add_comment(<task-key>, "[sdlc-workflow] Description digest: <tagged-digest>")
 ```
 

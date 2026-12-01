@@ -31,8 +31,14 @@ consumer can verify using the same format. See **Hashing** below.
 
 ## Tool-Based Computation
 
-Use the `scripts/sha256-digest.py` script to compute the digest. The script
-auto-detects the input format and outputs a format-tagged digest:
+Use the plugin's `scripts/sha256-digest.py` script to compute the digest. Resolve
+it from the plugin root — the calling `SKILL.md` names that directory as
+`${CLAUDE_PLUGIN_ROOT}`. This file is read at runtime, so the token is not
+substituted here: use the absolute path the running skill already resolved. Never
+resolve `scripts/` against the current working directory, which is the repository
+under analysis, not the plugin.
+
+The script auto-detects the input format and outputs a format-tagged digest:
 
 - **ADF JSON input** → `sha256-adf:<64-char-hex>` (parses JSON, re-serializes
   with compact separators, hashes)
@@ -43,10 +49,10 @@ auto-detects the input format and outputs a format-tagged digest:
 
 ```bash
 # From a file
-python3 scripts/sha256-digest.py /tmp/desc.txt
+python3 <plugin-root>/scripts/sha256-digest.py /tmp/desc.txt
 
 # From stdin
-cat /tmp/desc.txt | python3 scripts/sha256-digest.py
+cat /tmp/desc.txt | python3 <plugin-root>/scripts/sha256-digest.py
 ```
 
 The script exits non-zero with an error message on stderr if the input is empty.
@@ -103,7 +109,7 @@ a single paragraph containing the marker and digest:
 }
 ```
 
-Replace `<tagged-digest>` with the full output from `scripts/sha256-digest.py`
+Replace `<tagged-digest>` with the full output from the plugin's `scripts/sha256-digest.py`
 (e.g., `sha256-md:a1b2...` or `sha256-adf:a1b2...`). The tag is part of the
 digest value — do not strip it.
 
@@ -128,7 +134,7 @@ If found:
 1. Extract the tagged digest value (e.g., `sha256-md:a1b2...` or
    `sha256-adf:a1b2...`). Parse the format tag (`md` or `adf`) and the hex digest.
 2. Fetch the current description from `jira.get_issue`, write it to a temp file,
-   and compute the digest using `scripts/sha256-digest.py`. The script auto-detects
+   and compute the digest using the plugin's `scripts/sha256-digest.py`. The script auto-detects
    the format and outputs a tagged digest.
 3. **Compare format tags first:**
    - **Tags match** (e.g., both `sha256-md`) — compare the hex digests directly.
