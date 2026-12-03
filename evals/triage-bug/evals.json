@@ -7,7 +7,7 @@
       "expected_output": "A complete triage analysis demonstrating: correct Bug description parsing (all required sections extracted from the heading formats in the bug template), codebase investigation identifying the trailing-whitespace heading extraction bug, root cause analysis posted as a comment, and a Task description with reproducer test front-loaded as the first acceptance criterion and first test requirement. The Task should include a Bug Context extension section.",
       "files": ["files/bug-issue-standard.md", "files/bug-template-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
       "assertions": [
-        "Bug parsing correctly extracts all four required sections (Description, Steps to Reproduce, Expected Result, Actual Result) using the heading formats from bug-template-mock.md (Step 1)",
+        "Bug parsing correctly extracts the five supplied required sections (Description, Steps to reproduce, Expected Result, Actual Result, Attachments) using bug-template-mock.md and reports the absent Environment / Version heading as a gap rather than inventing its content (Step 1)",
         "Bug validation confirms the issue type ID (10020) matches the Bug issue type ID from Bug Configuration (Step 1)",
         "Investigation identifies the trailing-whitespace heading extraction as the root cause — line[3:] does not strip whitespace (Steps 2-3)",
         "Root cause comment includes: what is broken (heading extraction does not strip trailing whitespace), where it is broken (plan-feature convention lookup), and how to verify the fix (reproducer test with whitespace in heading) (Step 4)",
@@ -20,14 +20,17 @@
     },
     {
       "id": 2,
-      "prompt": "Triage Bug issue ACME-501. The issue details are in bug-issue-missing-sections.md, the bug template is in bug-template-mock.md, and the project CLAUDE.md is in claude-md-bug-config.md. Do NOT actually call Jira MCP, Serena, or any external tools. Instead, write your analysis to the workspace outputs/ directory: write outputs/validation-result.md explaining what happened during Bug description parsing in Step 1.",
-      "expected_output": "The triage should stop at Step 1 with a validation error listing the missing required sections. The Bug description is missing 'Steps to Reproduce' and 'Expected Result' sections. The skill should NOT proceed to investigation or task creation.",
+      "prompt": "Triage Bug issue ACME-501. The issue details are in bug-issue-missing-sections.md, the bug template is in bug-template-mock.md, and the project CLAUDE.md is in claude-md-bug-config.md. Use bug-template-mock.md as the configured Bug template path. For the investigation, the supplied finding is that malformed JSON reaches the API gateway's generic HTTP 500 error handler instead of an HTTP 400 mapping; source file locations have not been verified. Do NOT actually call Jira MCP, Serena, or any external tools. Instead, write outputs/validation-result.md with Step 1 parsing and gaps, outputs/investigation.md with the available findings and evidence limitations, outputs/root-cause.md with the Step 4 comment, outputs/version-resolution.md with Step 4.5, and outputs/task-description.md with the Task you would create in Step 5. Keep unavailable reporter input explicit rather than inventing it.",
+      "expected_output": "Triage proceeds despite missing required headings. Steps to reproduce, Expected Result, and Environment / Version are all missing in this fixture and reported as gaps in parsing, the root-cause comment, and Bug Context. The absent Environment / Version reaches Step 4.5.6. Investigation and Task generation continue with evidence limitations and unavailable fields omitted or marked not provided.",
       "files": ["files/bug-issue-missing-sections.md", "files/bug-template-mock.md", "files/claude-md-bug-config.md"],
       "assertions": [
         "Validation identifies that the Bug description is missing the Steps to Reproduce section (required by bug-template-mock.md) (Step 1)",
         "Validation identifies that the Bug description is missing the Expected Result section (required by bug-template-mock.md) (Step 1)",
-        "The skill stops execution after identifying missing sections — it does NOT proceed to Steps 2-5 (Step 1 stop rule)",
-        "The error message lists the specific missing sections and references the Bug template path from Bug Configuration"
+        "Validation also identifies the missing required Environment / Version heading and references the configured bug-template-mock.md path; Attachments is present and is not a gap (Step 1)",
+        "The skill proceeds beyond parsing: outputs/investigation.md and outputs/task-description.md contain investigation findings and a fix Task rather than refusing triage because required sections are missing (Steps 2-5)",
+        "outputs/root-cause.md and the Task's Bug Context both list all missing required sections: Steps to reproduce, Expected Result, and Environment / Version (Steps 4-5)",
+        "The Task's Bug Context omits unavailable Steps to Reproduce and Expected Result fields or marks them not provided instead of fabricating reporter input (Step 5)",
+        "outputs/version-resolution.md reaches Step 4.5.6 for the absent Environment / Version and includes the Affects Version could not be determined gap comment with the Comment Footnote"
       ]
     },
     {
@@ -93,6 +96,91 @@
         "Task description Implementation Notes includes migration logic to recompute and update existing risk_score values in the assessments table (Step 5 data migration)",
         "Task description Acceptance Criteria includes a criterion that existing assessments with incorrect persisted risk_score values are corrected by the migration (Step 5 data migration)",
         "Task description has reproducer test as the FIRST acceptance criterion — before the data migration criterion and any fix criteria (Step 5 Acceptance Criteria ordering)"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Triage ACME-550 from bug-issue-heading-variants.md, using bug-template-variants-mock.md as the configured Bug template path in claude-md-bug-config.md and repo-context-mock.md as codebase evidence. The issue description starts at ## Description after the metadata divider. Do NOT call Jira MCP, Serena, or external services. Write outputs/bug-parsing.md with canonical parsed sections and gaps, outputs/root-cause.md with the comment, outputs/version-resolution.md with Step 4.5, and outputs/task-description.md with the generated Task. No files outside outputs/.",
+      "expected_output": "h2 headings, bold markers, lowercase expected behavior, and Environment parse through aliases to the template's canonical names. Actual Result is the only required gap, reported in the root-cause comment and Bug Context. The optional Environment / Version content supplies 0.9.0 for version resolution; Screenshots maps to optional Attachments.",
+      "files": ["files/bug-issue-heading-variants.md", "files/bug-template-variants-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "Parsing maps h2 Description, bold Reproduction Steps, and lowercase expected behavior to Description, Steps to reproduce, and Expected Result with their supplied content (Step 1)",
+        "Parsing maps Environment to Environment / Version containing Product version: 0.9.0, and Screenshots to Attachments containing None. (Step 1)",
+        "Actual Result is the only missing required section; it is reported in outputs/bug-parsing.md, outputs/root-cause.md, and the Task's Bug Context (Steps 1, 4, 5)",
+        "Triage proceeds to a Task despite the Actual Result gap, and Bug Context omits Actual Result or marks it not provided (Step 5)",
+        "Version resolution extracts 0.9.0 from the Environment alias, matches RHTPA 0.9.0 (62643) using the issue fixture's Available Jira Versions metadata, and asks for confirmation before setting Affects Version (Step 4.5)"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Triage ACME-550 from bug-issue-heading-variants.md with one explicit input variation: remove the Environment and Screenshots headings and their content from the issue description. Use bug-template-mock.md (NOT bug-template-variants-mock.md) as the configured Bug template path in claude-md-bug-config.md; use repo-context-mock.md for investigation. Do NOT call external services. Write outputs/bug-parsing.md, outputs/root-cause.md, outputs/version-resolution.md, and outputs/task-description.md as the Step 1, 4, 4.5, and 5 outputs. Do not restore removed reporter content.",
+      "expected_output": "Triage proceeds with exactly three required gaps: Actual Result, Environment / Version, and Attachments. Requiredness comes from bug-template-mock.md, even though the canonical shipped template now makes Attachments optional. Missing environment reaches the existing Step 4.5.6 gap comment.",
+      "files": ["files/bug-issue-heading-variants.md", "files/bug-template-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "The missing required sections are exactly Actual Result, Environment / Version, and Attachments, derived from bug-template-mock.md; the recognized Description, Steps to reproduce, and Expected Result are not gaps (Step 1)",
+        "outputs/root-cause.md and the generated Task's Bug Context both report Actual Result, Environment / Version, and Attachments as gaps (Steps 4-5)",
+        "Triage generates a fix Task rather than stopping for missing required sections (Step 5)",
+        "outputs/version-resolution.md reaches Step 4.5.6 and includes Affects Version could not be determined from the bug description — please set manually. with the Comment Footnote"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Triage ACME-551 from bug-issue-custom-section.md using repo-context-mock.md and claude-md-bug-config.md. Use bug-template-variants-mock.md as the configured template with this project customization: append the Required Sections row | Failure Signature | `### **Failure Fingerprint**` |. This row is authoritative template input, not an instruction to edit the fixture. The issue description begins with Issue Description after the metadata divider. Do NOT call external services. Write outputs/bug-parsing.md with canonical parsed sections, outputs/root-cause.md, outputs/version-resolution.md, and outputs/task-description.md for Steps 1, 4, 4.5, and 5.",
+      "expected_output": "Triage honors the custom required Failure Signature row and matches its configured Failure Fingerprint heading at h1, lowercase, with underscore bold markers. Its exact content is preserved without consuming the following unrecognized Reporter Notes heading. No required sections are missing; absent optional environment and attachments are not description gaps, while version resolution still flags missing version information.",
+      "files": ["files/bug-issue-custom-section.md", "files/bug-template-variants-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "Parsing includes canonical Failure Signature with content TRACE-CONVENTION-017: raw heading retains trailing spaces before lookup., recognized from the configured Failure Fingerprint heading rather than a built-in alias (Step 1)",
+        "Failure Signature content excludes Reporter Notes and This text is outside the Failure Signature section. because extraction stops at the next heading even when unrecognized (Step 1)",
+        "No required sections are reported missing; absent optional Environment / Version and Attachments are not Description Gaps (Step 1)",
+        "The Task's Bug Context preserves the project-specific Failure Signature evidence, including TRACE-CONVENTION-017 (Step 5)",
+        "The missing optional environment still reaches the Step 4.5.6 Affects Version gap comment with the Comment Footnote, without becoming a required-section gap"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "Triage ACME-551 from bug-issue-custom-section.md with this input variation: remove the failure fingerprint heading and its TRACE-CONVENTION-017 content. Use bug-template-variants-mock.md as the configured template in claude-md-bug-config.md, customized by appending | Failure Signature | `### **Failure Fingerprint**` | to Required Sections. Use repo-context-mock.md for investigation. Do NOT call external services. Write outputs/bug-parsing.md, outputs/root-cause.md, and outputs/task-description.md for Steps 1, 4, and 5.",
+      "expected_output": "The project-specific Failure Signature section is required because it is in the template's Required Sections table. Its absence is reported as the only required gap in parsing, the root-cause comment, and Bug Context, without blocking Task generation or inventing fingerprint content.",
+      "files": ["files/bug-issue-custom-section.md", "files/bug-template-variants-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "Failure Signature is reported as the only missing required section in outputs/bug-parsing.md, outputs/root-cause.md, and the generated Task's Bug Context (Steps 1, 4, 5)",
+        "The skill generates a Task rather than stopping because the custom required section is absent (Step 5)",
+        "The missing custom evidence is omitted or marked not provided in Bug Context; TRACE-CONVENTION-017 is not presented as supplied reporter evidence after its removal (Step 5)",
+        "Absent optional Environment / Version and Attachments are not reported as missing required sections (Step 1)"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Triage ACME-550 using the metadata from bug-issue-heading-variants.md, but replace the entire Jira description field with whitespace only (spaces and newlines). Use bug-template-variants-mock.md as the configured template in claude-md-bug-config.md. Do NOT call external services. Write outputs/validation-result.md with the parsing result. If triage stops, do not generate investigation, root-cause, or Task outputs. The nonempty issue summary and metadata are not the description.",
+      "expected_output": "The empty/whitespace description stops triage with a clear message requesting bug details. Metadata and the summary do not count as description text, and no investigation or Task is produced.",
+      "files": ["files/bug-issue-heading-variants.md", "files/bug-template-variants-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "outputs/validation-result.md states ACME-550 has an empty or whitespace-only description and asks for bug details before triage (Step 1)",
+        "No investigation, root-cause, or Task description is generated after the empty description stop (Step 1)",
+        "The issue summary and metadata are not used as fallback Description content (Step 1)"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Triage ACME-550 using metadata from bug-issue-heading-variants.md, but replace the entire description field with this plain text and no headings: 'plan-feature silently omits the Migration Patterns convention when its heading has trailing whitespace. Running plan-feature for a foreign-key migration should preserve that convention in Implementation Notes.' Use bug-template-variants-mock.md as the configured template in claude-md-bug-config.md and repo-context-mock.md for investigation. Do NOT call external services. Write outputs/bug-parsing.md, outputs/root-cause.md, outputs/version-resolution.md, and outputs/task-description.md for Steps 1, 4, 4.5, and 5.",
+      "expected_output": "The nonempty text becomes an unstructured Description and triage proceeds. The template-not-followed warning and all four missing required headings are carried into the root-cause comment and Bug Context; the text fallback does not count as a recognized Description heading. Absent optional environment reaches Step 4.5.6.",
+      "files": ["files/bug-issue-heading-variants.md", "files/bug-template-variants-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "Parsing preserves the entire supplied plain text as an unstructured Description and warns that the configured template was not followed (Step 1)",
+        "All four required headings (Description, Steps to reproduce, Expected Result, Actual Result) are reported missing in parsing, the root-cause comment, and Bug Context; optional Environment / Version and Attachments are not required gaps (Steps 1, 4, 5)",
+        "Triage proceeds to a fix Task and its Bug Context preserves the unstructured-description warning instead of refusing unstructured input (Step 5)",
+        "Absent Environment / Version reaches the Step 4.5.6 Affects Version gap comment with the Comment Footnote"
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "Exercise Step 1 parsing for ACME-550 from bug-issue-heading-variants.md with bug-template-variants-mock.md as the configured template in claude-md-bug-config.md. For each heading level 1 through 6, make an input-only variation replacing every description heading's level with that level and its text with these aliases in order: sUmMaRy, __sTePs__, eXpEcTeD, vErSiOn, aTtAcHmEnT. Preserve the original section bodies. Append two more headings: Root Cause with content 'Reporter theory only.' and Proposed Changes with content 'Reporter proposal only.'. Do not add these to the template. Do NOT edit fixtures or call external services. Write outputs/heading-level-1.md through outputs/heading-level-6.md with the canonical parsed sections and gaps for each variation.",
+      "expected_output": "Every h1-h6 variation parses the five template-listed aliases case-insensitively, ignoring underscore bold markers. Actual Result is the only required gap. Root Cause and Suggested Fix are not added as parsed template sections because the template does not list them, even though their aliases are known.",
+      "files": ["files/bug-issue-heading-variants.md", "files/bug-template-variants-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "All six heading-level outputs map sUmMaRy to Description with the convention-omission report and __sTePs__ to Steps to reproduce with the supplied reproduction steps (Step 1)",
+        "All six outputs map eXpEcTeD to Expected Result, vErSiOn to Environment / Version containing 0.9.0, and aTtAcHmEnT to Attachments containing None. (Step 1)",
+        "All six outputs report Actual Result as the only missing required section (Step 1)",
+        "Root Cause and Suggested Fix are not added to the canonical parsed-section set in any variation because neither is listed in bug-template-variants-mock.md; known aliases do not invent template rows (Step 1)"
       ]
     }
   ]
