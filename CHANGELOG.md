@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recognize common heading variants, and carry missing-section gaps through triage
   comments and generated Tasks instead of stopping incomplete reports. Empty
   descriptions still stop; unstructured descriptions proceed with a warning.
+- `triage-bug`: await an explicit Keep, Replace, or Augment choice when Affects
+  Version/s is already set; unavailable interactive input pauses triage rather
+  than implicitly choosing Keep.
 
 ### Changed
 
