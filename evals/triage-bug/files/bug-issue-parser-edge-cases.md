@@ -167,6 +167,9 @@ The convention is omitted.
     URL https://mock-jira.example.com/browse/ACME-582;
     Bug Context contains `Bug: https://mock-jira.example.com/browse/ACME-5650`.
     This is a different Bug, despite the text-prefix overlap.
+- Trusted prior-session record (not Jira reporter content): the triager's successful
+  create response returned ACME-581 for Bug ACME-565. This overrides the default
+  no-prior-creation record. No original persisted-description snapshot is available.
 
 Description:
 

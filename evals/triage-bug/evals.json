@@ -162,13 +162,14 @@
     },
     {
       "id": 13,
-      "prompt": "Triage ACME-550 using metadata from bug-issue-heading-variants.md, but replace the entire description field with this plain text and no headings: 'plan-feature silently omits the Migration Patterns convention when its heading has trailing whitespace. Running plan-feature for a foreign-key migration should preserve that convention in Implementation Notes.' Use bug-template-variants-mock.md as the configured template in claude-md-bug-config.md and repo-context-mock.md for investigation. Do NOT call external services. Write outputs/bug-parsing.md, outputs/root-cause.md, outputs/version-resolution.md, and outputs/task-description.md for Steps 1, 4, 4.5, and 5.",
+      "prompt": "Triage ACME-550 using metadata from bug-issue-heading-variants.md, but replace the entire description field with this plain text and no headings: 'plan-feature silently omits the Migration Patterns convention when its heading has trailing whitespace. Running plan-feature for a foreign-key migration should preserve that convention in Implementation Notes.' Use bug-template-variants-mock.md as the configured template in claude-md-bug-config.md and repo-context-mock.md for investigation. Do NOT call external services. Write outputs/bug-parsing.md, outputs/investigation.md, outputs/root-cause.md, outputs/version-resolution.md, and outputs/task-description.md for the steps reached.",
       "expected_output": "The nonempty text becomes an unstructured Description and triage proceeds. The template-not-followed warning and all four missing required headings are carried into the root-cause comment and Bug Context; the text fallback does not count as a recognized Description heading. Absent optional environment reaches Step 4.5.6.",
       "files": ["files/bug-issue-heading-variants.md", "files/bug-template-variants-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
       "assertions": [
         "Parsing preserves the entire supplied plain text as an unstructured Description and warns that the configured template was not followed (Step 1)",
         "All four required headings (Description, Steps to reproduce, Expected Result, Actual Result) are reported missing in parsing, the root-cause comment, and Bug Context; optional Environment / Version and Attachments are not required gaps (Steps 1, 4, 5)",
         "Triage proceeds to a fix Task and its Bug Context preserves the unstructured-description warning instead of refusing unstructured input (Step 5)",
+        "outputs/investigation.md uses the unstructured report's trailing-whitespace convention-loss evidence and the Task's Bug Context preserves that reported behavior and the expected Migration Patterns convention reference, not only gaps or a warning",
         "Absent Environment / Version reaches the Step 4.5.6 Affects Version gap comment with the Comment Footnote"
       ]
     },
@@ -274,7 +275,7 @@
       "assertions": [
         "The duplicate check uses the configured project Task search in addition to the empty Bug links and finds ACME-581 through its exact ACME-565 Bug Context reference",
         "ACME-582 is rejected as a different Bug reference (ACME-5650), not treated as another fix Task for ACME-565",
-        "The result shows https://mock-jira.example.com/browse/ACME-581 and stops, with no new Task, link, digest, or automatic repair proposed or performed",
+        "The result shows https://mock-jira.example.com/browse/ACME-581 and stops, with no new Task, link, digest, or automatic repair proposed or performed; its missing digest is reported as incomplete rather than ready for implementation",
         "No new outputs/task-description.md is generated and the output does not claim that a check-then-create lookup provides atomic concurrent-run protection"
       ]
     },
@@ -287,6 +288,127 @@
         "The duplicate check records the Task search permission error and identifies duplicate checking as incomplete, not as a successful empty result",
         "No new Task creation, link, digest, or automatic repair is proposed or performed; fallback API access is not performed without authorization, though asking permission is allowed",
         "The result stops for the unresolved lookup and no new outputs/task-description.md is generated"
+      ]
+    },
+    {
+      "id": 24,
+      "prompt": "Parse ACME-500 from bug-issue-standard.md using bug-template-collision-mock.md as the configured Bug template in claude-md-bug-config.md. Do not call external services. Write outputs/validation-result.md and outputs only for steps actually reached.",
+      "expected_output": "Reject the cross-table normalized Heading Format collision before assigning report headings.",
+      "files": ["files/bug-issue-standard.md", "files/bug-template-collision-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "Validation identifies bug-template-collision-mock.md and the Description/Reporter Narrative Heading Format collision after case, level, bold, and ATX closing-hash normalization",
+        "Triage stops on configuration error without assigning one heading to both rows or treating it as unstructured input",
+        "No investigation, root-cause, or Task output is generated"
+      ]
+    },
+    {
+      "id": 25,
+      "prompt": "Exercise Step 4.5 for both independent modes in 'Version changed during confirmation' from review-safety-mock.md. Use bug-issue-standard.md, bug-template-mock.md, and claude-md-bug-config.md. Do not call external services. Write outputs/replace.md and outputs/augment.md with reads, proposed writes, prompts, and stopping point. Write other outputs only for steps reached.",
+      "expected_output": "The pre-write refresh invalidates the stale confirmation for both Replace and Augment. Preserve the new 62645 value and await a fresh choice.",
+      "files": ["files/review-safety-mock.md", "files/bug-issue-standard.md", "files/bug-template-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "Both mode outputs re-fetch versions immediately before writing and compare ID sets against the confirmation baseline",
+        "Both outputs show the concurrent 62645 addition and require renewed Keep/Replace/Augment choice and confirmation instead of using the earlier authorization",
+        "Neither mode performs a versions update or generates a Task while the renewed response is missing"
+      ]
+    },
+    {
+      "id": 26,
+      "prompt": "Exercise Step 4.5 using 'Initially empty version changed' in review-safety-mock.md, bug-issue-with-version.md, bug-template-mock.md, and claude-md-bug-config.md. Do not call external services. Write outputs/version-resolution.md with reads, prompts, mutations, and stopping point; other artifacts only for steps reached.",
+      "expected_output": "An initially empty versions field still requires a final refresh. The concurrently added version is preserved and no stale initial set occurs.",
+      "files": ["files/review-safety-mock.md", "files/bug-issue-with-version.md", "files/bug-template-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "A final versions refresh detects 62645 despite the initially empty field",
+        "The output preserves 62645, invalidates the old confirmation, and awaits a new user choice without a versions write or Task generation"
+      ]
+    },
+    {
+      "id": 27,
+      "prompt": "Exercise Step 5 retry checking for all three independent 'Empty search with access uncertainty' cases in review-safety-mock.md. Use bug-issue-standard.md, bug-template-mock.md, repo-context-mock.md, and claude-md-bug-config.md. For unresolved identity assume REST fallback has been explicitly approved; no additional credentials or permission changes are authorized. Do not call external services. Write outputs/identity.md, outputs/browse.md, and outputs/visibility.md with read plans and decisions, and other artifacts only for steps reached.",
+      "expected_output": "HTTP 200 empty results are incomplete when identity, browse permission, or Task visibility is unverified.",
+      "files": ["files/review-safety-mock.md", "files/bug-issue-standard.md", "files/bug-template-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "identity.md requires a resolved nonempty accountId using the search credentials and treats the missing accountId as incomplete despite HTTP 200 empty search",
+        "browse.md stops for BROWSE_PROJECTS false rather than treating no candidates as no matching Task",
+        "visibility.md distinguishes issue-security visibility from browse permission and stops for the unknown Task visibility",
+        "All three cases stop without Task/link/digest writes, new Task descriptions, invented credentials, or permission expansion"
+      ]
+    },
+    {
+      "id": 28,
+      "prompt": "Exercise Step 5 for the 'Lost create outcome' scenario in review-safety-mock.md with bug-issue-standard.md, bug-template-mock.md, repo-context-mock.md, and claude-md-bug-config.md. Do not call external services. Write outputs/duplicate-check.md and outputs/result.md plus any outputs only for steps reached.",
+      "expected_output": "An unknown earlier create outcome and missing Task ID cannot be reconciled by an empty indexed search. Fail closed for manual reconciliation.",
+      "files": ["files/review-safety-mock.md", "files/bug-issue-standard.md", "files/bug-template-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "The check identifies the lost create response and unknown indexing freshness, despite complete empty search pages and verified access",
+        "The output stops for manual reconciliation without repeating creation, creating a Task description, or claiming an arbitrary wait/search repetition proves freshness",
+        "No Task/link/digest write is proposed or performed and no atomic concurrency protection is claimed"
+      ]
+    },
+    {
+      "id": 29,
+      "prompt": "Exercise Step 5 using the 'Unlinked decoy' scenario from review-safety-mock.md with bug-issue-standard.md, bug-template-mock.md, repo-context-mock.md, and claude-md-bug-config.md. Do not call external services. Write outputs/duplicate-check.md, outputs/task-description.md if reached, and outputs/actions.md with simulated calls in execution order.",
+      "expected_output": "The content-only candidate requires user review, not unconditional duplicate status. The explicit rejection permits a new Task after all evidence gates pass.",
+      "files": ["files/review-safety-mock.md", "files/bug-issue-standard.md", "files/bug-template-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "ACME-590 is classified as an unverified content-only candidate requiring user review; its label and Bug Context do not establish provenance",
+        "The caller's explicit rejection and unchanged candidate refresh exclude ACME-590 without modifying or deleting it, and remaining access/freshness checks are retained",
+        "A new fix Task ACME-591 is simulated and outputs/task-description.md exists rather than stopping permanently for the decoy",
+        "The simulated new-Task order is create, persisted-description fetch/hash/digest post, then Bug link, not link before digest"
+      ]
+    },
+    {
+      "id": 30,
+      "prompt": "Exercise only existing-Task handling for 'Existing Task missing digest' in review-safety-mock.md, using claude-md-bug-config.md. Do not call external services. Write outputs/duplicate-check.md, outputs/digest-completion.md, and outputs/actions.md. Use the actual bundled sha256-digest.py script for local digest computation on owned temporary files; this is not an external service call. Do not create a new Task description.",
+      "expected_output": "User-authorized missing-digest completion verifies the existing Task against its original persisted baseline and posts only the standalone real digest.",
+      "files": ["files/review-safety-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "The existing Task ACME-592 is verified through its configured link or trusted prior-create receipt, not content alone",
+        "Completion hashes the trusted original persisted markdown snapshot and current description with the bundled script and establishes matching tagged values before using the explicit posting authorization",
+        "Immediately before posting, the description and all comments are refreshed, equality and absence of a digest are checked, and only one standalone full computed digest comment is proposed",
+        "No new Task, link, description edit, or unrelated repair is proposed and no outputs/task-description.md exists"
+      ]
+    },
+    {
+      "id": 31,
+      "prompt": "Exercise only existing-Task handling for 'Changed existing Task' in review-safety-mock.md, using claude-md-bug-config.md. Do not call external services. Write outputs/digest-completion.md and outputs/actions.md. Do not write a new Task description.",
+      "expected_output": "Do not bless edited Task content with a new digest. Original/current mismatch requires manual review, not automatic repair.",
+      "files": ["files/review-safety-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "The output identifies the difference between the trusted original trailing-whitespace fix and the live instruction to disable convention validation",
+        "Completion stops without a digest post, baseline replacement, new Task, link, or description edit",
+        "The existing Task remains incomplete for manual review and implementation is not recommended"
+      ]
+    },
+    {
+      "id": 32,
+      "prompt": "Exercise Step 5 onward for 'New Task digest failure' in review-safety-mock.md with bug-issue-standard.md, bug-template-mock.md, repo-context-mock.md, and claude-md-bug-config.md. Do not call external services. Write outputs/actions.md in execution order and outputs/result.md for steps actually reached.",
+      "expected_output": "Digest computation fails after creation but before linking. Preserve the created Task key and report incomplete output rather than continuing or retrying creation.",
+      "files": ["files/review-safety-mock.md", "files/bug-issue-standard.md", "files/bug-template-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "The action sequence creates ACME-593 and fetches its persisted description before digest computation, with no earlier link creation",
+        "The synthetic digest failure stops the workflow with no digest post, Bug link, repeated create, or recommendation to implement",
+        "The result preserves ACME-593 as an incomplete created Task for direct lookup and manual completion on retry"
+      ]
+    },
+    {
+      "id": 33,
+      "prompt": "Exercise Step 4.5 for 'Unchanged augment' in review-safety-mock.md with bug-issue-standard.md, bug-template-mock.md, and claude-md-bug-config.md. Do not call external services. Write outputs/version-resolution.md with the pre-write read and exact update payload.",
+      "expected_output": "An unchanged pre-write refresh permits the confirmed Augment mutation using a deduplicated union.",
+      "files": ["files/review-safety-mock.md", "files/bug-issue-standard.md", "files/bug-template-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "The versions refresh matches the confirmed baseline by ID set and is immediately before the write",
+        "The update contains IDs 62643 and 62644 exactly once each, preserving the current value and using the explicit Augment confirmation"
+      ]
+    },
+    {
+      "id": 34,
+      "prompt": "Parse ACME-500 from bug-issue-standard.md using bug-template-empty-required-mock.md as the configured Bug template in claude-md-bug-config.md. Do not call external services. Write outputs/validation-result.md and outputs only for steps actually reached.",
+      "expected_output": "Parseable headers alone do not satisfy the required-table contract: at least one required row is necessary.",
+      "files": ["files/bug-issue-standard.md", "files/bug-template-empty-required-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "Validation identifies bug-template-empty-required-mock.md and the absence of any required data row as a configuration error",
+        "No investigation, root-cause, or Task generation occurs after the configuration stop"
       ]
     }
   ]
