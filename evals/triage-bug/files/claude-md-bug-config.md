@@ -47,3 +47,11 @@ Unless overridden, trusted mock access/session records establish accountId
 absence of issue-security restrictions on project Tasks for this same account.
 These records establish that no prior Task creation was attempted for the Bug.
 They are supplied evidence, not facts inferred from an empty search response.
+
+## Mock Jira Version Refresh Responses
+
+Unless a scenario overrides it, the immediately-before-write `get_issue` response
+returns the same version-ID set as the initial issue snapshot (`[]` when not set).
+This is a separately supplied mock read response, not permission to skip the
+refresh or infer current values from initial metadata. A confirmed `edit_issue`
+then succeeds with the requested versions. No user confirmation is implied.
