@@ -41,3 +41,9 @@ Unless an issue fixture supplies an override, the Bug's linked fix Tasks are emp
 and the configured project's Task search returns no candidates (all pages supplied).
 These are mock API response values, not permission to skip the retry-guard lookups.
 Issue-specific linked-Task and search snapshots override these defaults.
+
+Unless overridden, trusted mock access/session records establish accountId
+`mock-triager`, BROWSE_PROJECTS granted for ACME, and an administrator-verified
+absence of issue-security restrictions on project Tasks for this same account.
+These records establish that no prior Task creation was attempted for the Bug.
+They are supplied evidence, not facts inferred from an empty search response.
