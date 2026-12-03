@@ -419,8 +419,14 @@ def normalize_versions(versions):
 
 
 def normalize_remote_links(remote_links):
-    """Convert Jira remote links into the narrow sandbox link contract."""
-    links = _require_list(remote_links, "remote_links")
+    """Convert Jira remote links into the narrow sandbox link contract.
+
+    Remote links are supplementary evidence, and Jira returns [] for any issue
+    without them, so an empty list is a legitimate "no remote links" result
+    rather than missing evidence. A non-list value (None, an object) still means
+    the prefetch itself is missing or malformed and fails closed.
+    """
+    links = _require_list(remote_links, "remote_links", allow_empty=True)
     normalized = []
     for index, link in enumerate(links):
         link = _require_mapping(link, "remote_links[{}]".format(index))
