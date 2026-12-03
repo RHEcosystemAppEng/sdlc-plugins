@@ -34,3 +34,10 @@ No limitations known — no Serena instances configured.
 - Bug issue type ID: 10020
 - Bug template path: docs/templates/bug-template.md
 - Bug-to-Task link type: Blocks
+
+## Mock Jira Task Lookup Responses
+
+Unless an issue fixture supplies an override, the Bug's linked fix Tasks are empty
+and the configured project's Task search returns no candidates (all pages supplied).
+These are mock API response values, not permission to skip the retry-guard lookups.
+Issue-specific linked-Task and search snapshots override these defaults.
