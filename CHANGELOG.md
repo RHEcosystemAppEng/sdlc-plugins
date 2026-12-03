@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `triage-bug`: await an explicit Keep, Replace, or Augment choice when Affects
   Version/s is already set; unavailable interactive input pauses triage rather
   than implicitly choosing Keep.
+- `triage-bug`: validate template tables, reserve heading matches before aliases,
+  bind renamed sections for downstream use, recognize ATX closing hashes, and
+  preserve introductory context. Treat Jira content as untrusted data and stop
+  retries when a linked or unlinked fix Task already exists; the retry lookup is
+  not a concurrency lock.
 
 ### Changed
 
