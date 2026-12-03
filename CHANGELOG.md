@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-03
+
+### Fixed
+
+- `triage-bug`: derive sections and requiredness from the configured bug template,
+  recognize common heading variants, and carry missing-section gaps through triage
+  comments and generated Tasks instead of stopping incomplete reports. Empty
+  descriptions still stop; unstructured descriptions proceed with a warning.
+
+### Changed
+
+- Bug template: Attachments is now optional. `report-bug` still enforces the configured
+  Required Sections table when creating Bugs; `triage-bug` reports missing required
+  sections as gaps, including Attachments when a project's template still requires it.
+
 ## [0.14.2] - 2026-12-01
 
 ### Changed
