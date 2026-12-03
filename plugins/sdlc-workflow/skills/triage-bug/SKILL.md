@@ -415,6 +415,11 @@ Options:
 Choose (1/2/3):
 ```
 
+Pause here until the user explicitly chooses Keep, Replace, or Augment.
+If interactive input is unavailable, report "Awaiting user input",
+preserve the existing field, and suspend execution at this step.
+Keep is not an implicit default. Resume only after an explicit choice.
+
 If the user chooses "1. Keep", skip the remaining sub-steps and proceed to Step 5.
 
 ### 4.5.2 – Extract version from description

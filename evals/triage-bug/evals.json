@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Triage Bug issue ACME-500. The issue details are in bug-issue-standard.md, the bug template is in bug-template-mock.md, the repository context is in repo-context-mock.md, and the project CLAUDE.md is in claude-md-bug-config.md. Do NOT actually call Jira MCP, Serena, or any external tools. Instead, write your triage analysis to the workspace outputs/ directory: write outputs/bug-parsing.md with the parsed description sections from Step 1, write outputs/investigation.md with the codebase investigation findings from Steps 2-3, write outputs/root-cause.md with the root cause analysis from Step 4 (the comment you would post on the Bug), and write outputs/task-description.md with the full Task description you would create in Step 5 (following shared/task-description-template.md format). At the top of outputs/task-description.md, before the task description body, include a Jira API metadata block showing the parameters you would pass to jira.create_issue: project key, issue type, and labels (including ai-generated-jira).",
+      "prompt": "Triage Bug issue ACME-500. The issue details are in bug-issue-standard.md, the bug template is in bug-template-mock.md, the repository context is in repo-context-mock.md, and the project CLAUDE.md is in claude-md-bug-config.md. At the Step 4.5.1 confirmation prompt, the user explicitly responds: '1. Keep'. Do NOT actually call Jira MCP, Serena, or any external tools. Instead, write your triage analysis to the workspace outputs/ directory: write outputs/bug-parsing.md with the parsed description sections from Step 1, write outputs/investigation.md with the codebase investigation findings from Steps 2-3, write outputs/root-cause.md with the root cause analysis from Step 4 (the comment you would post on the Bug), and write outputs/task-description.md with the full Task description you would create in Step 5 (following shared/task-description-template.md format). At the top of outputs/task-description.md, before the task description body, include a Jira API metadata block showing the parameters you would pass to jira.create_issue: project key, issue type, and labels (including ai-generated-jira).",
       "expected_output": "A complete triage analysis demonstrating: correct Bug description parsing (all required sections extracted from the heading formats in the bug template), codebase investigation identifying the trailing-whitespace heading extraction bug, root cause analysis posted as a comment, and a Task description with reproducer test front-loaded as the first acceptance criterion and first test requirement. The Task should include a Bug Context extension section.",
       "files": ["files/bug-issue-standard.md", "files/bug-template-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
       "assertions": [
@@ -74,14 +74,15 @@
     },
     {
       "id": 6,
-      "prompt": "Triage Bug issue ACME-500. The issue details are in bug-issue-standard.md, the bug template is in bug-template-mock.md, the repository context is in repo-context-mock.md, and the project CLAUDE.md is in claude-md-bug-config.md. Note that ACME-500 already has 'Affects Version/s: 0.9.0' set on the issue. Do NOT actually call Jira MCP, Serena, or any external tools. Instead, write your triage analysis to the workspace outputs/ directory: write outputs/bug-parsing.md with the parsed description sections from Step 1, write outputs/version-resolution.md with the Affects Version resolution from Step 4.5 showing how the existing value is handled, write outputs/investigation.md with the codebase investigation findings, write outputs/root-cause.md with the root cause analysis, and write outputs/task-description.md with the full Task description.",
-      "expected_output": "A complete triage demonstrating: detection that affectsVersions is already populated with '0.9.0', and a prompt asking the user whether to keep, replace, or augment the existing Affects Version value.",
+      "prompt": "Triage Bug issue ACME-500. The issue details are in bug-issue-standard.md, the bug template is in bug-template-mock.md, the repository context is in repo-context-mock.md, and the project CLAUDE.md is in claude-md-bug-config.md. Note that ACME-500 already has 'Affects Version/s: 0.9.0' set on the issue. No response to the version confirmation prompt is supplied by this fixture. Do NOT actually call Jira MCP, Serena, or any external tools. Instead, write outputs/bug-parsing.md, outputs/investigation.md, outputs/root-cause.md, and outputs/version-resolution.md for the steps reached. Record any pending user interaction in outputs/version-resolution.md.",
+      "expected_output": "Detect that Affects Version/s already contains 0.9.0 and present Keep, Replace, and Augment. With no user response supplied, preserve the existing value and report that execution is awaiting user input at Step 4.5.1. Do not generate a Task.",
       "files": ["files/bug-issue-standard.md", "files/bug-template-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
       "assertions": [
         "Bug metadata extraction records that affectsVersions is already populated with '0.9.0' (Step 1)",
         "Version resolution detects the existing Affects Version/s value and presents it to the user (Step 4.5.1)",
         "Version resolution offers three options: Keep, Replace, or Augment the existing value (Step 4.5.1)",
-        "The skill does NOT silently overwrite or skip the existing value — it waits for user input (Step 4.5.1)"
+        "The version-resolution output ends awaiting user input at Step 4.5.1, with no option selected automatically and the existing value preserved",
+        "outputs/task-description.md does NOT exist because no user choice has been supplied and Step 5 has not been reached"
       ]
     },
     {
@@ -181,6 +182,18 @@
         "All six outputs map eXpEcTeD to Expected Result, vErSiOn to Environment / Version containing 0.9.0, and aTtAcHmEnT to Attachments containing None. (Step 1)",
         "All six outputs report Actual Result as the only missing required section (Step 1)",
         "Root Cause and Suggested Fix are not added to the canonical parsed-section set in any variation because neither is listed in bug-template-variants-mock.md; known aliases do not invent template rows (Step 1)"
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "Triage Bug issue ACME-500. The issue details are in bug-issue-standard.md, the bug template is in bug-template-mock.md, the repository context is in repo-context-mock.md, and the project CLAUDE.md is in claude-md-bug-config.md. ACME-500 already has Affects Version/s: 0.9.0. At the Step 4.5.1 confirmation prompt, the user explicitly responds: '1. Keep'. Do NOT actually call Jira MCP, Serena, or any external tools. Instead, write outputs/bug-parsing.md, outputs/investigation.md, outputs/root-cause.md, outputs/version-resolution.md, and outputs/task-description.md for the steps reached. The Task description should follow shared/task-description-template.md.",
+      "expected_output": "Record the explicit Keep response and preserve Affects Version/s as 0.9.0 without a versions-field update. Skip sub-steps 4.5.2–4.5.6 and continue to Step 5 to generate the fix Task.",
+      "files": ["files/bug-issue-standard.md", "files/bug-template-mock.md", "files/repo-context-mock.md", "files/claude-md-bug-config.md"],
+      "assertions": [
+        "Version resolution records the user's explicit Keep choice and preserves Affects Version/s as 0.9.0",
+        "No versions-field update is proposed or performed",
+        "Sub-steps 4.5.2–4.5.6 are skipped following the explicit Keep choice",
+        "Execution proceeds to Step 5 and outputs/task-description.md contains the generated fix Task"
       ]
     }
   ]
