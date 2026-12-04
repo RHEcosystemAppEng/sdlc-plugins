@@ -841,16 +841,21 @@ def browse_url(issue_key: str) -> str:
     return f"{get_server_info()['baseUrl'].rstrip('/')}/browse/{issue_key}"
 
 
-def get_remote_links(issue_key: str) -> List[Dict[str, Any]]:
+def get_remote_links(issue_key: str, strict: bool = False) -> Any:
     """Get remote links for a JIRA issue.
 
     Args:
         issue_key: Issue key (e.g., TC-123)
+        strict: Return the endpoint's raw payload without the legacy falsey-to-[]
+            coercion. Callers that must tell a real empty array apart from an
+            empty body or a JSON null use this to fail closed.
 
     Returns:
-        List of remote link objects
+        List of remote link objects, or the raw payload when strict is set.
     """
     result = make_request('GET', f"issue/{issue_key}/remotelink")
+    if strict:
+        return result
     if isinstance(result, list):
         return result
     if not result:
@@ -989,6 +994,10 @@ def main(argv=None):
     # get_remote_links
     get_remote_links_parser = subparsers.add_parser('get_remote_links', help='Get remote links for issue')
     get_remote_links_parser.add_argument('issue_key', help='Issue key (e.g., TC-123)')
+    get_remote_links_parser.add_argument(
+        '--strict',
+        action='store_true',
+        help='Return the raw endpoint payload instead of coercing a falsey response to []')
 
     # get_project_metadata
     project_parser = subparsers.add_parser('get_project_metadata', help='Get project metadata')
@@ -1072,7 +1081,7 @@ def main(argv=None):
         result = get_server_info()
 
     elif args.command == 'get_remote_links':
-        result = get_remote_links(args.issue_key)
+        result = get_remote_links(args.issue_key, strict=args.strict)
 
     elif args.command == 'get_project_metadata':
         result = get_project_metadata(args.project_key)
@@ -1083,12 +1092,11 @@ def main(argv=None):
     elif args.command == 'get_versions':
         result = get_versions(args.project_key, args.unreleased_only)
 
-    # Print result as JSON. Guard on ``is not None`` (not truthiness) so an empty
-    # collection — e.g. get_versions/get_remote_links/search_jql with no matches —
-    # is still emitted as valid JSON ([] or {}). Printing nothing would make JSON
-    # callers raise a misleading "invalid JSON" error on empty stdout.
-    if result is not None:
-        print(json.dumps(result, indent=2))
+    # Print result as JSON. Empty collections ([] or {}) and JSON null are all
+    # emitted as valid JSON so callers never hit a misleading "invalid JSON"
+    # error on empty stdout. `get_remote_links --strict` relies on this to
+    # surface a null payload for validation.
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == '__main__':

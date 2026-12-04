@@ -573,6 +573,20 @@ def _jira_client(command, *arguments):
         raise EvidenceError("jira-client returned invalid JSON for {}".format(command)) from error
 
 
+def _remote_link_evidence(issue_key):
+    """Fetch remote links and require a real JSON array from the endpoint.
+
+    jira-client's default ``get_remote_links`` coerces every falsey response
+    (empty body, JSON null, an object) to ``[]``. Strict mode preserves the raw
+    payload so a failed or malformed prefetch cannot masquerade as a real
+    "no remote links" result: only a JSON array, including ``[]``, is accepted.
+    """
+    remote_links = _jira_client("get_remote_links", issue_key, "--strict")
+    if not isinstance(remote_links, list):
+        raise EvidenceError("remote_links must be a JSON array from the remotelink endpoint")
+    return remote_links
+
+
 def _fetch_url(url, allow_missing=False):
     """Fetch required external evidence and retain its retrieval provenance.
 
@@ -928,7 +942,7 @@ def collect_bundle(issue_key, project_root, release_decisions=None, mutation_aut
     cve_id = extract_cve_id(issue)
     escaped_project_key = _jql_escape(configuration["project_key"])
     escaped_cve_id = _jql_escape(cve_id)
-    remote_links = _jira_client("get_remote_links", issue_key)
+    remote_links = _remote_link_evidence(issue_key)
     versions = _jira_client("get_versions", configuration["project_key"])
 
     sibling_jql = (

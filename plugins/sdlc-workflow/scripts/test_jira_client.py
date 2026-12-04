@@ -1097,6 +1097,26 @@ def test_verify_project_access_queries_browse_permission(monkeypatch):
     assert requests == [("GET", "mypermissions?projectKey=T+C&permissions=BROWSE_PROJECTS")]
 
 
+def test_get_remote_links_strict_preserves_an_empty_object(monkeypatch):
+    """Strict mode returns the raw payload so callers can reject a malformed fetch."""
+    # Given the remotelink endpoint answered with an empty object body
+    monkeypatch.setattr(jira_client, "make_request", lambda method, endpoint, data=None: {})
+
+    # When fetching strict remote links
+    # Then the empty object is preserved instead of being coerced to []
+    assert jira_client.get_remote_links("TC-1", strict=True) == {}
+
+
+def test_get_remote_links_default_coerces_a_falsey_response(monkeypatch):
+    """The default mode keeps the falsey-to-[] coercion other callers rely on."""
+    # Given the remotelink endpoint answered with an empty object body
+    monkeypatch.setattr(jira_client, "make_request", lambda method, endpoint, data=None: {})
+
+    # When fetching remote links in the default mode
+    # Then the historical empty-list result is unchanged
+    assert jira_client.get_remote_links("TC-1") == []
+
+
 def run_all_tests():
     """Run all tests and report results."""
     tests = [
