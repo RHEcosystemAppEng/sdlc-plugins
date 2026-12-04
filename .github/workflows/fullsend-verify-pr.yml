@@ -112,8 +112,12 @@ jobs:
       # Step 0 — resolve the PR named by the dispatch input. Everything below
       # works from this API response instead of a webhook event payload: the
       # head SHA for both waits, the PR number for the matrix, and the full PR
-      # JSON for the dispatch event_payload. `gh` is preinstalled on
-      # ubuntu-latest and the job's `pull-requests: read` covers the call.
+      # JSON for the dispatch event_payload. The response is persisted to
+      # RUNNER_TEMP and consumed from disk (TC-7962): a large or multibyte PR
+      # body can exceed env-var / argv limits, so it never travels through a
+      # step output, environment variable, or command argument. `gh` is
+      # preinstalled on ubuntu-latest and the job's `pull-requests: read` covers
+      # the call.
       - name: Resolve pull request
         id: pr
         env:
@@ -122,21 +126,18 @@ jobs:
           INPUT_PR_NUMBER: ${{ inputs.pr_number }}
         run: |
           set -euo pipefail
-          pr_json=$(gh api "repos/${REPO}/pulls/${INPUT_PR_NUMBER}")
-          head_sha=$(jq -r '.head.sha // ""' <<<"${pr_json}")
+          pr_json_path="${RUNNER_TEMP}/pull-${INPUT_PR_NUMBER}.json"
+          gh api "repos/${REPO}/pulls/${INPUT_PR_NUMBER}" > "${pr_json_path}"
+          jq -e . "${pr_json_path}" > /dev/null
+          head_sha=$(jq -r '.head.sha // ""' "${pr_json_path}")
           if [[ -z "${head_sha}" ]]; then
             echo "::error::PR ${INPUT_PR_NUMBER} has no head SHA"
             exit 1
           fi
           echo "head_sha=${head_sha}" >> "${GITHUB_OUTPUT}"
-          echo "number=$(jq -r '.number' <<<"${pr_json}")" >> "${GITHUB_OUTPUT}"
-          echo "html_url=$(jq -r '.html_url' <<<"${pr_json}")" >> "${GITHUB_OUTPUT}"
-          delimiter="PR_JSON_${RANDOM}${RANDOM}"
-          {
-            echo "json<<${delimiter}"
-            printf '%s\n' "${pr_json}"
-            echo "${delimiter}"
-          } >> "${GITHUB_OUTPUT}"
+          echo "number=$(jq -r '.number' "${pr_json_path}")" >> "${GITHUB_OUTPUT}"
+          echo "html_url=$(jq -r '.html_url' "${pr_json_path}")" >> "${GITHUB_OUTPUT}"
+          echo "json_path=${pr_json_path}" >> "${GITHUB_OUTPUT}"
 
       # Step 1 — wait for every OTHER check on the PR head to reach a terminal
       # state. Self-excluded via running-workflow-name so it never waits on
@@ -204,22 +205,25 @@ jobs:
       # Step 2a — build the single-entry harness matrix for the custom-poller
       # path. Format matches `fullsend dispatch --output-driver gha-matrix`
       # (internal/harnessdispatch/ref.go ExecutionRef). The dispatch event payload
-      # is rebuilt from the API-fetched PR JSON in the `pull_request` event shape
-      # harness-run expects; it is embedded as the event_payload string.
+      # is rebuilt from the persisted PR JSON in the `pull_request` event shape
+      # harness-run expects. Both the PR JSON and the encoded payload are handled
+      # through files (TC-7962), never env vars or argv.
       - name: Build verify-pr dispatch matrix
         id: matrix
         env:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
-          PR_JSON: ${{ steps.pr.outputs.json }}
+          PR_JSON_PATH: ${{ steps.pr.outputs.json_path }}
         run: |
           set -euo pipefail
-          event_payload=$(jq -cn --argjson pr "${PR_JSON}" --arg repo "${REPO}" \
-            '{action:"opened", repository:{full_name:$repo}, pull_request:$pr}')
+          event_payload_path="${RUNNER_TEMP}/event-payload-${PR_NUMBER}.json"
+          jq -jcn --slurpfile pr "${PR_JSON_PATH}" --arg repo "${REPO}" \
+            '{action:"opened", repository:{full_name:$repo}, pull_request:$pr[0]}' \
+            > "${event_payload_path}"
           matrix=$(jq -cn \
             --arg repo "${REPO}" \
             --arg num "${PR_NUMBER}" \
-            --arg event "${event_payload}" \
+            --rawfile event "${event_payload_path}" \
             '{include:[{
                agent: "verify-pr",
                role: "review",
