@@ -384,7 +384,9 @@ has no CI-completion event to trigger on, which drives the design:
   head SHA's commit statuses as `github.commit_statuses`, so CI Status accounts
   for them.
 - One in-flight run per PR: a `concurrency` group keyed on the PR number with
-  `cancel-in-progress: true` supersedes a stale run on a new push.
+  `cancel-in-progress: true` cancels the in-flight run when a new dispatch names
+  the same PR. A push starts no run (dispatch-only), so a stale run is superseded
+  only by re-dispatching that PR.
 
 The dispatch job hands a pre-built single-entry matrix (agent `verify-pr`, role
 `review`) to the vendor reusable workflow
@@ -436,17 +438,23 @@ write access, which is itself the gate.
 
 Safety properties that still hold:
 
-- Dispatch is restricted to the **default branch**. A `workflow_dispatch` run
-  executes the workflow definition from the *selected* ref, so a write-access user
-  could otherwise dispatch a modified branch copy whose steps receive secrets and
-  OIDC. Both privileged jobs carry `if: github.ref == 'refs/heads/main'` and any
-  other ref skips them before a step runs. `workflow_dispatch` is registered from
-  the default branch, so the trigger is usable only after this workflow merges to
+- **Write access is the trust boundary.** A `workflow_dispatch` run executes the
+  workflow definition from the *selected* ref, and a write-access user can edit
+  that copy — those users can already push to `main`, so the guard below is not a
+  boundary against them. Both privileged jobs carry
+  `if: github.ref == 'refs/heads/main'`; because that check lives in the copied
+  file, it fails closed only for an accidental or unmodified non-default-ref
+  dispatch (the job is skipped before a step runs). To make the ref restriction
+  server-enforced rather than copy-dependent, attach an Environment with a
+  deployment branch policy to the job. `workflow_dispatch` is registered from the
+  default branch, so the trigger is usable only after this workflow merges to
   `main`; `gh workflow run` without `--ref` dispatches `main`.
 - The workflow **never checks out or executes fork code**. It fetches the PR
   metadata through the API by number and builds the dispatch matrix and
-  `event_payload` from that JSON (`jq --argjson` — no shell interpolation of
-  PR-controlled strings), then hands off to `reusable-dispatch.yml`, which does
+  `event_payload` from that JSON (`jq --slurpfile` / `--rawfile` over a file in
+  `${RUNNER_TEMP}` — no shell interpolation, environment-variable, or argv
+  transport of PR-controlled strings), then hands off to
+  `reusable-dispatch.yml`, which does
   its own checkout/mint in base-repo context.
 
 There is **no `ok-to-test` label gate** — the old `remove-ok-to-test` job is gone.

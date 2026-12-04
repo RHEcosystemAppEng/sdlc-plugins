@@ -26,14 +26,17 @@
 #   repository's default branch. A copy that exists only on a PR branch cannot be
 #   dispatched, so this change is usable only after merge to `main`.
 #
-# Default-branch guard (TC-7960):
+# Default-branch guard (TC-7960) — fail-closed, not a trust boundary:
 #   `workflow_dispatch` accepts a selected ref and executes the workflow
-#   definition FROM THAT REF. Without a guard, a write-access user could dispatch
-#   a modified branch copy whose steps receive repo vars/secrets/OIDC. Both
-#   privileged jobs therefore carry `if: github.ref == 'refs/heads/main'`: a
-#   dispatch against any other branch or tag skips them before a step can read a
-#   secret or mint a token. `gh workflow run fullsend-verify-pr.yml -f
-#   pr_number=<N>` (no `--ref`) dispatches the default branch and runs both jobs.
+#   definition FROM THAT REF. Both privileged jobs carry
+#   `if: github.ref == 'refs/heads/main'`, so a dispatch against any other branch
+#   or tag skips them before a step can read a secret or mint a token. The guard
+#   lives in the dispatched copy, though, so a write-access user can remove it
+#   from their branch — and those users can already push to `main`. It therefore
+#   covers accidental / unmodified non-main dispatch; the actual gate is write
+#   access. Only an Environment deployment branch policy is server-enforced.
+#   `gh workflow run fullsend-verify-pr.yml -f pr_number=<N>` (no `--ref`)
+#   dispatches the default branch and runs both jobs.
 #
 # Why a dedicated workflow (not the vendor shim's event routing):
 #   fullsend has no CI-completion event (no check_suite / check_run /
@@ -114,8 +117,11 @@ jobs:
       # head SHA for both waits, the PR number for the matrix, and the full PR
       # JSON for the dispatch event_payload. The response is persisted to
       # RUNNER_TEMP and consumed from disk (TC-7962): a large or multibyte PR
-      # body can exceed env-var / argv limits, so it never travels through a
-      # step output, environment variable, or command argument. `gh` is
+      # body can exceed env-var / argv limits, so within this job it never
+      # travels through an environment variable or command argument, and only
+      # the path, SHA, and number go through step outputs. (Step 2a does emit the
+      # built payload as the job's `matrix` output — the reusable workflow's
+      # custom-poller contract requires it.) `gh` is
       # preinstalled on ubuntu-latest and the job's `pull-requests: read` covers
       # the call.
       - name: Resolve pull request
@@ -136,7 +142,6 @@ jobs:
           fi
           echo "head_sha=${head_sha}" >> "${GITHUB_OUTPUT}"
           echo "number=$(jq -r '.number' "${pr_json_path}")" >> "${GITHUB_OUTPUT}"
-          echo "html_url=$(jq -r '.html_url' "${pr_json_path}")" >> "${GITHUB_OUTPUT}"
           echo "json_path=${pr_json_path}" >> "${GITHUB_OUTPUT}"
 
       # Step 1 — wait for every OTHER check on the PR head to reach a terminal
@@ -232,7 +237,6 @@ jobs:
             echo "::error::PR head moved during the CI wait (${AWAITED_SHA} -> ${head_sha}); refusing to dispatch stale data. Re-run the workflow for the new head."
             exit 1
           fi
-          echo "head_sha=${head_sha}" >> "${GITHUB_OUTPUT}"
           echo "number=$(jq -r '.number' "${pr_json_path}")" >> "${GITHUB_OUTPUT}"
           echo "json_path=${pr_json_path}" >> "${GITHUB_OUTPUT}"
 
