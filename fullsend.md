@@ -9,9 +9,9 @@ the sandbox.
 This guide documents the **native CLI path**: a standalone root-level
 harness, the stock digest-pinned `fullsend-code` image, a single pinned-URL
 registration, and the plugin referenced in place with zero duplication. The only
-skill wired up today is `verify-pr`, which runs both on demand (`fullsend run`,
-locally or in CI) and automatically on every pull request via a CI-gated
-dispatch (see **CI deployment**).
+skill wired up today is `verify-pr`, which runs on demand (`fullsend run`,
+locally or in CI) and via a CI-gated dispatch that a maintainer starts manually
+while automatic triggering is blocked (TC-7955; see **CI deployment**).
 
 ## How it works
 
