@@ -202,18 +202,53 @@ jobs:
             sleep "${wait_interval}"
           done
 
+      # Step 1c — re-resolve the PR head after both waits (TC-7961). A push can
+      # land while the waits run, so they may complete for a superseded SHA
+      # while the payload would still carry it. Re-fetch the PR and compare with
+      # the SHA that was actually awaited; a moved head fails closed instead of
+      # dispatching stale data. Action steps cannot be re-armed inside a job, so
+      # a moved head ends this run — the maintainer re-dispatches and the fresh
+      # head is waited on from the start. On an unchanged head, persist the
+      # re-resolved JSON for the matrix step so the payload SHA equals the
+      # awaited SHA.
+      - name: Re-resolve PR head after wait
+        id: recheck
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          AWAITED_SHA: ${{ steps.pr.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          pr_json_path="${RUNNER_TEMP}/pull-${INPUT_PR_NUMBER}.json"
+          gh api "repos/${REPO}/pulls/${INPUT_PR_NUMBER}" > "${pr_json_path}"
+          jq -e . "${pr_json_path}" > /dev/null
+          head_sha=$(jq -r '.head.sha // ""' "${pr_json_path}")
+          if [[ -z "${head_sha}" ]]; then
+            echo "::error::PR ${INPUT_PR_NUMBER} has no head SHA"
+            exit 1
+          fi
+          if [[ "${head_sha}" != "${AWAITED_SHA}" ]]; then
+            echo "::error::PR head moved during the CI wait (${AWAITED_SHA} -> ${head_sha}); refusing to dispatch stale data. Re-run the workflow for the new head."
+            exit 1
+          fi
+          echo "head_sha=${head_sha}" >> "${GITHUB_OUTPUT}"
+          echo "number=$(jq -r '.number' "${pr_json_path}")" >> "${GITHUB_OUTPUT}"
+          echo "json_path=${pr_json_path}" >> "${GITHUB_OUTPUT}"
+
       # Step 2a — build the single-entry harness matrix for the custom-poller
       # path. Format matches `fullsend dispatch --output-driver gha-matrix`
       # (internal/harnessdispatch/ref.go ExecutionRef). The dispatch event payload
-      # is rebuilt from the persisted PR JSON in the `pull_request` event shape
-      # harness-run expects. Both the PR JSON and the encoded payload are handled
-      # through files (TC-7962), never env vars or argv.
+      # is rebuilt from the post-wait re-resolved PR JSON (TC-7961) in the
+      # `pull_request` event shape harness-run expects. Both the PR JSON and the
+      # encoded payload are handled through files (TC-7962), never env vars or
+      # argv.
       - name: Build verify-pr dispatch matrix
         id: matrix
         env:
           REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
-          PR_JSON_PATH: ${{ steps.pr.outputs.json_path }}
+          PR_NUMBER: ${{ steps.recheck.outputs.number }}
+          PR_JSON_PATH: ${{ steps.recheck.outputs.json_path }}
         run: |
           set -euo pipefail
           event_payload_path="${RUNNER_TEMP}/event-payload-${PR_NUMBER}.json"
