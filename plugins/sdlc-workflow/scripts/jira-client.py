@@ -697,9 +697,10 @@ def search_jql_all(
 
     Raises:
         SystemExit: propagated from ``make_request`` on any Jira/HTTP error, or
-            raised here (exit 1) if ``max_pages`` is exhausted while the server
-            still offers a cursor — failing loud rather than returning a
-            possibly-truncated result set (CONVENTIONS.md §Error Handling).
+            raised here (exit 1) for malformed issues/pagination or if
+            ``max_pages`` is exhausted while the server still offers a cursor —
+            failing loud rather than returning a possibly-truncated result set
+            (CONVENTIONS.md §Error Handling).
     """
     all_issues: List[Dict[str, Any]] = []
     token: Optional[str] = None
@@ -707,9 +708,38 @@ def search_jql_all(
         page = search_jql(
             jql, fields=fields, max_results=page_size, next_page_token=token
         )
-        all_issues.extend(page.get("issues", []))
-        token = page.get("nextPageToken")
-        if not token:
+        issues = page.get("issues") if isinstance(page, dict) else None
+        if not isinstance(issues, list) or any(
+            not isinstance(issue, dict) for issue in issues
+        ):
+            print(
+                "❌ search_jql_all: malformed page; expected an issues array of objects; "
+                "search incomplete",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+        next_token = page.get("nextPageToken")
+        is_last = page.get("isLast")
+        if (
+            ("isLast" in page and not isinstance(is_last, bool))
+            or (
+                next_token is not None
+                and (not isinstance(next_token, str) or not next_token.strip())
+            )
+            or (is_last is True and next_token is not None)
+            or (is_last is False and next_token is None)
+        ):
+            print(
+                "❌ search_jql_all: malformed pagination; expected a nonempty nextPageToken "
+                "for more pages and no cursor when isLast is true; search incomplete",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+        all_issues.extend(issues)
+        token = next_token
+        if token is None:
             return {"issues": all_issues, "isLast": True}
 
     print(
