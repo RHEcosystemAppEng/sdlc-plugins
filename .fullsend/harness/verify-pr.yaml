@@ -58,9 +58,11 @@ base: https://raw.githubusercontent.com/RHEcosystemAppEng/sdlc-plugins/61f43f803
 # trigger set only on the base is therefore inert; ListTriggeredHarnesses reads
 # the composed child's Trigger. Kept byte-identical to the base's trigger (which
 # documents intent and covers direct-base consumption). Fires on a PR
-# change_proposal that is opened / synchronized / reopened — the dispatch-path
-# equivalent of the CI poller's `on: pull_request` types in
-# .github/workflows/fullsend-verify-pr.yml.
+# change_proposal that is opened / synchronized / reopened for the
+# `fullsend dispatch` path. The CI poller in
+# .github/workflows/fullsend-verify-pr.yml is manual-dispatch only since TC-7955
+# (until the TC-7956 v0.58 migration), so it no longer mirrors these event types;
+# this CEL trigger remains the dispatch-path contract.
 trigger: |
   event.entity.kind == "change_proposal" &&
   event.transition.kind in ["synchronized", "opened", "reopened"]
