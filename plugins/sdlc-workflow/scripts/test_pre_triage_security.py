@@ -559,13 +559,69 @@ def test_normalize_issue_rejects_a_malformed_security_level(security):
         pre_triage_security.normalize_issue(issue)
 
 
-def test_normalize_remote_links_rejects_missing_evidence():
-    """A security issue without remote-link evidence is rejected before sandbox creation."""
-    # Given a Jira issue whose required remote-link prefetch returned no links
+def test_normalize_remote_links_accepts_an_empty_list():
+    """An issue with no Jira remote links normalizes to an empty evidence list.
+
+    Jira returns [] for /rest/api/3/issue/<key>/remotelink on any issue without
+    remote links (for example TC-7638); that is a normal state, not missing
+    evidence, so triage proceeds with remote_links: [].
+    """
+    # Given the Jira remote-link endpoint returned no links
     # When the runner normalizes the evidence
-    # Then it rejects the incomplete input rather than silently continue
+    # Then the empty list is kept rather than treated as missing evidence
+    assert pre_triage_security.normalize_remote_links([]) == []
+
+
+@pytest.mark.parametrize("remote_links", [None, {}, "links"])
+def test_normalize_remote_links_rejects_non_list_evidence(remote_links):
+    """A prefetch result that is not a list of links is still rejected."""
+    # Given a remote-link prefetch result that is not a list
+    # When the runner normalizes the evidence
+    # Then it fails closed rather than silently continue
     with pytest.raises(pre_triage_security.EvidenceError, match="remote_links"):
-        pre_triage_security.normalize_remote_links([])
+        pre_triage_security.normalize_remote_links(remote_links)
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        {},
+        {"object": {"title": "Fix"}},
+        {"object": {"url": "https://github.com/org/component/pull/1"}},
+        {"object": {"url": "", "title": "Fix"}},
+    ],
+)
+def test_normalize_remote_links_rejects_malformed_entries(link):
+    """A remote link without a usable object.url and object.title is rejected."""
+    # Given a remote-link entry missing a required object field
+    # When the runner normalizes the evidence
+    # Then it fails with an error naming the offending entry
+    with pytest.raises(pre_triage_security.EvidenceError, match=r"remote_links\[0\]"):
+        pre_triage_security.normalize_remote_links([link])
+
+
+def test_remote_link_evidence_accepts_an_empty_array(monkeypatch):
+    """A real [] remotelink response is valid evidence for an issue with no links."""
+    # Given the strict prefetch returns the endpoint's real empty array
+    monkeypatch.setattr(
+        pre_triage_security, "_jira_client",
+        lambda command, *arguments: [] if command == "get_remote_links" else pytest.fail(command))
+
+    # When the runner fetches remote-link evidence
+    # Then the empty array is accepted unchanged
+    assert pre_triage_security._remote_link_evidence("TC-7638") == []
+
+
+@pytest.mark.parametrize("response", [None, {}, "", {"remoteLinks": []}])
+def test_remote_link_evidence_rejects_non_array_responses(monkeypatch, response):
+    """A falsey or non-list prefetch response fails closed before triage runs."""
+    # Given the strict prefetch returns something other than a JSON array
+    monkeypatch.setattr(pre_triage_security, "_jira_client", lambda *_args: response)
+
+    # When the runner fetches remote-link evidence
+    # Then the malformed response raises instead of becoming an empty list
+    with pytest.raises(pre_triage_security.EvidenceError, match="remote_links"):
+        pre_triage_security._remote_link_evidence("TC-7638")
 
 
 def test_matrix_validation_rejects_non_retag_without_pinned_commit():
@@ -765,6 +821,21 @@ def _complete_bundle():
 def test_build_bundle_accepts_complete_source_dependency_evidence():
     """Complete source-dependency evidence produces schema-valid sandbox input."""
     assert _complete_bundle()["issue"]["key"] == "TC-42"
+
+
+@requires_format_extra
+def test_validate_bundle_accepts_an_empty_remote_links_list():
+    """A bundle whose issue has no Jira remote links passes the input contract."""
+    # Given an otherwise complete bundle with no remote-link evidence
+    bundle = _complete_bundle()
+    bundle["remote_links"] = []
+
+    # When the bundle is schema-validated before the sandbox runs
+    # Then the empty evidence list is accepted
+    pre_triage_security.validate_bundle(bundle)
+
+    # And the bundle still carries the empty list unchanged
+    assert bundle["remote_links"] == []
 
 
 @requires_format_extra
@@ -1093,6 +1164,31 @@ def test_collect_bundle_reports_missing_version_streams_column(tmp_path, monkeyp
     # When the runner reaches the stream loop
     # Then the missing column surfaces as an EvidenceError naming it
     with pytest.raises(pre_triage_security.EvidenceError, match="Local Path"):
+        pre_triage_security.collect_bundle("TC-42", tmp_path)
+
+
+def test_collect_bundle_rejects_a_malformed_remote_link_prefetch(tmp_path, monkeypatch):
+    """A failed remote-link prefetch cannot reach the bundle as no-links evidence."""
+    # Given a runner whose remote-link endpoint call returns an empty object
+    (tmp_path / "CLAUDE.md").write_text("# Project Configuration\n")
+    configuration = {"project_key": "TC", "vulnerability_issue_type_id": "10016"}
+    minimal = _minimal_jira_client()
+
+    def jira_client(command, *arguments):
+        if command == "get_remote_links":
+            return {}
+        return minimal(command, *arguments)
+
+    monkeypatch.setattr(
+        pre_triage_security, "_runner_configuration",
+        lambda _content, _root: (configuration, "https://example.com/lifecycle", [], {}))
+    monkeypatch.setattr(pre_triage_security, "_jira_client", jira_client)
+    monkeypatch.setattr(pre_triage_security, "extract_cve_id", lambda _issue: "CVE-2026-12345")
+    monkeypatch.setattr(pre_triage_security, "_fetch_url", lambda *a, **k: {})
+
+    # When the runner collects the bundle
+    # Then the malformed prefetch fails closed instead of proceeding without evidence
+    with pytest.raises(pre_triage_security.EvidenceError, match="remote_links"):
         pre_triage_security.collect_bundle("TC-42", tmp_path)
 
 

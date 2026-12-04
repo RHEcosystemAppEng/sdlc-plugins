@@ -419,8 +419,14 @@ def normalize_versions(versions):
 
 
 def normalize_remote_links(remote_links):
-    """Convert Jira remote links into the narrow sandbox link contract."""
-    links = _require_list(remote_links, "remote_links")
+    """Convert Jira remote links into the narrow sandbox link contract.
+
+    Remote links are supplementary evidence, and Jira returns [] for any issue
+    without them, so an empty list is a legitimate "no remote links" result
+    rather than missing evidence. A non-list value (None, an object) still means
+    the prefetch itself is missing or malformed and fails closed.
+    """
+    links = _require_list(remote_links, "remote_links", allow_empty=True)
     normalized = []
     for index, link in enumerate(links):
         link = _require_mapping(link, "remote_links[{}]".format(index))
@@ -565,6 +571,20 @@ def _jira_client(command, *arguments):
         return json.loads(result.stdout)
     except json.JSONDecodeError as error:
         raise EvidenceError("jira-client returned invalid JSON for {}".format(command)) from error
+
+
+def _remote_link_evidence(issue_key):
+    """Fetch remote links and require a real JSON array from the endpoint.
+
+    jira-client's default ``get_remote_links`` coerces every falsey response
+    (empty body, JSON null, an object) to ``[]``. Strict mode preserves the raw
+    payload so a failed or malformed prefetch cannot masquerade as a real
+    "no remote links" result: only a JSON array, including ``[]``, is accepted.
+    """
+    remote_links = _jira_client("get_remote_links", issue_key, "--strict")
+    if not isinstance(remote_links, list):
+        raise EvidenceError("remote_links must be a JSON array from the remotelink endpoint")
+    return remote_links
 
 
 def _fetch_url(url, allow_missing=False):
@@ -922,7 +942,7 @@ def collect_bundle(issue_key, project_root, release_decisions=None, mutation_aut
     cve_id = extract_cve_id(issue)
     escaped_project_key = _jql_escape(configuration["project_key"])
     escaped_cve_id = _jql_escape(cve_id)
-    remote_links = _jira_client("get_remote_links", issue_key)
+    remote_links = _remote_link_evidence(issue_key)
     versions = _jira_client("get_versions", configuration["project_key"])
 
     sibling_jql = (
