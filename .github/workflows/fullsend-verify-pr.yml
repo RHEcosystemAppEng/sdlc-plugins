@@ -18,14 +18,22 @@
 #   Deliberately NOT done here: adding a `pull_request` trigger (a fork PR gets
 #   no repo vars/secrets/OIDC, and a same-repo PR would run the PR-head workflow
 #   file with secrets) or an Actions policy exception (a new trust surface).
-#   Execution stays on the trusted default-branch copy of this workflow with
-#   repo vars/secrets/OIDC. Dispatch requires write access, which is the gate;
-#   the TC-6331 `ok-to-test` label flow is gone.
+#   Dispatch requires write access, which is the gate; the TC-6331 `ok-to-test`
+#   label flow is gone.
 #
 # Why this file must live on the DEFAULT branch (main):
 #   GitHub registers a `workflow_dispatch` trigger from the workflow file on the
 #   repository's default branch. A copy that exists only on a PR branch cannot be
 #   dispatched, so this change is usable only after merge to `main`.
+#
+# Default-branch guard (TC-7960):
+#   `workflow_dispatch` accepts a selected ref and executes the workflow
+#   definition FROM THAT REF. Without a guard, a write-access user could dispatch
+#   a modified branch copy whose steps receive repo vars/secrets/OIDC. Both
+#   privileged jobs therefore carry `if: github.ref == 'refs/heads/main'`: a
+#   dispatch against any other branch or tag skips them before a step can read a
+#   secret or mint a token. `gh workflow run fullsend-verify-pr.yml -f
+#   pr_number=<N>` (no `--ref`) dispatches the default branch and runs both jobs.
 #
 # Why a dedicated workflow (not the vendor shim's event routing):
 #   fullsend has no CI-completion event (no check_suite / check_run /
@@ -83,6 +91,10 @@ permissions: {}
 jobs:
   wait-for-checks:
     name: wait-for-checks
+    # Fail closed on a non-default ref (TC-7960): `workflow_dispatch` can select
+    # another branch/tag and would execute that ref's workflow definition. Skip
+    # before any step can read repo secrets or mint OIDC.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Bounds the total wait (check-runs in Step 1 AND commit statuses in Step
     # 1b): a check or status that never terminates lets this job hit
@@ -225,6 +237,10 @@ jobs:
   # Default `needs` gating means this runs only when the wait job succeeds.
   verify-pr:
     needs: wait-for-checks
+    # Same default-branch guard as wait-for-checks (TC-7960). An explicit `if`
+    # keeps this job skipped when the wait job is skipped (`needs` alone would
+    # not re-check the ref).
+    if: github.ref == 'refs/heads/main'
     # GitHub validates a reusable-workflow caller's permissions STATICALLY against
     # EVERY nested job in the called workflow — including ones gated by `if:` that
     # never run on this custom-poller (matrix) path. reusable-dispatch.yml's `code`

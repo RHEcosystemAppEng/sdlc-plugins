@@ -436,10 +436,13 @@ write access, which is itself the gate.
 
 Safety properties that still hold:
 
-- The dispatched workflow copy is always the one on the **default branch**, so a
-  PR author cannot change the code that runs with secrets. `workflow_dispatch` is
-  registered from the default branch, so the trigger is usable only after this
-  workflow merges to `main`.
+- Dispatch is restricted to the **default branch**. A `workflow_dispatch` run
+  executes the workflow definition from the *selected* ref, so a write-access user
+  could otherwise dispatch a modified branch copy whose steps receive secrets and
+  OIDC. Both privileged jobs carry `if: github.ref == 'refs/heads/main'` and any
+  other ref skips them before a step runs. `workflow_dispatch` is registered from
+  the default branch, so the trigger is usable only after this workflow merges to
+  `main`; `gh workflow run` without `--ref` dispatches `main`.
 - The workflow **never checks out or executes fork code**. It fetches the PR
   metadata through the API by number and builds the dispatch matrix and
   `event_payload` from that JSON (`jq --argjson` — no shell interpolation of
