@@ -677,13 +677,21 @@ Immediately after creation, before linking or other writes to the Task, read and
 apply [the full description-digest protocol](../../shared/description-digest-protocol.md).
 
 1. Re-fetch `jira.get_issue(<created-task-key>)` and extract the **persisted**
-   description, not the submitted draft. Save it with a file-writing tool in an
-   owned private temporary directory; reporter text never enters shell source.
+   description, not the submitted draft. Before hashing or cleanup, retain its exact
+   content in a trusted, durable session/operator prior-run record, alongside the
+   creation receipt. Include the Task key, fetch time (UTC), source (Jira site and
+   tool/access method), and API representation (Markdown or ADF). Confirm the record
+   is retrievable by Task key on rerun, outside owned temporary files and untrusted
+   Jira content; never overwrite this original baseline on retry. If retention
+   fails, stop and report that recovery requires manual reconciliation.
+   Save a working copy with a file-writing tool in an owned private temporary
+   directory; reporter text never enters shell source.
 2. Run the trusted plugin's `scripts/sha256-digest.py` on that file using safely
    quoted controlled paths. Preserve its full format-tagged output; no manual,
    example, abbreviated, or placeholder hashes. On failure, stop without posting.
 3. Post the protocol's standalone ADF digest comment, without the Comment Footnote.
-   Require success before Step 5b. Clean up only owned temporary files afterward.
+   Require success before Step 5b. On success or failure, clean up only owned temporary
+   files; retain the prior-run record for missing-digest completion on rerun.
 
 ## Step 6 – Decomposition Guard
 
