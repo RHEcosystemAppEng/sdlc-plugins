@@ -13,21 +13,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   recognize common heading variants, and carry missing-section gaps through triage
   comments and generated Tasks instead of stopping incomplete reports. Empty
   descriptions still stop; unstructured descriptions proceed with a warning.
-- `triage-bug`: await an explicit Keep, Replace, or Augment choice when Affects
-  Version/s is already set; unavailable interactive input pauses triage rather
-  than implicitly choosing Keep.
-- `triage-bug`: validate template tables, reserve heading matches before aliases,
-  bind renamed sections for downstream use, recognize ATX closing hashes, and
-  preserve introductory context. Treat Jira content as untrusted data and stop
-  retries when a linked or unlinked fix Task already exists; the retry lookup is
-  not a concurrency lock.
-- `triage-bug`: transport REST arguments as literal data, reject normalized template
-  heading collisions, and preserve unstructured reporter evidence downstream.
-  Refresh Affects Version/s before writing and renew confirmation on changes.
-- `triage-bug`: require identity, visibility, and prior-create evidence for retry
-  checks; review unlinked content-only matches rather than trusting them. Post the
-  digest before linking new Tasks; allow explicitly authorized missing-digest
-  completion only against an unchanged trusted original persisted snapshot.
 
 ### Changed
 
