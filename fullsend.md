@@ -304,10 +304,12 @@ GH_TOKEN=my-github-token
 
 ## CI deployment (per-repo GitHub App)
 
-The same pinned harness that runs locally is dispatched automatically in CI, once
-per pull request, after the PR's other checks finish. Three one-time provisioning
-steps stand this up (day-0, run by a repo/org admin); the recurring run then needs
-no manual step.
+The same pinned harness that runs locally can be dispatched in CI for a pull
+request, after the PR's other checks finish. Three one-time provisioning steps
+stand this up (day-0, run by a repo/org admin). Dispatch is currently **manual**:
+GitHub blocks `pull_request_target` on public repositories by default (enforced
+2026-12-02), so a maintainer starts each run explicitly (TC-7955) until the
+strategic fullsend v0.58 migration restores automatic triggering (TC-7956).
 
 ### Installation
 
@@ -352,21 +354,24 @@ has no CI-completion event to trigger on, which drives the design:
   fullsend, and GitHub's recursion guard suppresses `check_suite` / `check_run`
   for suites created by Actions. A CI-completion-triggered dispatch is therefore
   not reliably deliverable.
-- The workaround is an **inline `pull_request_target` wait**:
-  `fullsend-verify-pr.yml` triggers on `pull_request_target` (`opened`,
-  `synchronize`, `reopened`, `labeled`) and its `wait-for-checks` job blocks on
+- The workaround is an **inline wait started by a manual dispatch** (TC-7955):
+  a maintainer runs `gh workflow run fullsend-verify-pr.yml -f pr_number=<N>`,
+  and the workflow's `wait-for-checks` job first resolves the PR by number
+  through the GitHub API, then blocks on
   [`lewagon/wait-on-check-action`](https://github.com/lewagon/wait-on-check-action)
-  (pinned by SHA) until every *other* check on the PR head reaches a terminal
-  state. A second step then polls the head SHA's combined commit status
-  (`gh api repos/<repo>/commits/<sha>/status`) until no status is `pending`:
-  `Eval PR Run` runs as a `workflow_run`, so its check-runs attach to the
-  default-branch SHA and it reaches the PR head **only** as a commit status,
-  which the check-run wait cannot see (TC-6978). `failure`/`error` release that
-  wait too; a PR with no statuses (Eval PR is path-filtered) proceeds after a
-  60s discovery grace. Only then does the `verify-pr` job dispatch. This inline wait is the only
-  reliable "run after CI" trigger (TC-6180 NFRs). The trigger is
-  `pull_request_target` (not `pull_request`) so **fork-origin PRs** get the
-  upstream vars/secrets/OIDC the mint step needs — see **Fork PRs** below.
+  (pinned by SHA) against the fetched head SHA until every *other* check on the
+  PR head reaches a terminal state. A second step then polls that head SHA's
+  combined commit status (`gh api repos/<repo>/commits/<sha>/status`) until no
+  status is `pending`: `Eval PR Run` runs as a `workflow_run`, so its check-runs
+  attach to the default-branch SHA and it reaches the PR head **only** as a
+  commit status, which the check-run wait cannot see (TC-6978).
+  `failure`/`error` release that wait too; a PR with no statuses (Eval PR is
+  path-filtered) proceeds after a 60s discovery grace. Only then does the
+  `verify-pr` job dispatch. This inline wait is the only reliable "run after CI"
+  trigger (TC-6180 NFRs). Because the run is initiated by a user with write
+  access and executes the default-branch workflow file, no `pull_request` /
+  `pull_request_target` trust decision is involved — see **Manual dispatch**
+  below. Automatic triggering returns with the TC-7956 v0.58 migration.
 - **CI result is data, not a gate.** `allowed-conclusions` lists *all* terminal
   conclusions (`success`, `failure`, `neutral`, `cancelled`, `skipped`,
   `timed_out`, `action_required`, `stale`, `startup_failure`), so a failing check
@@ -390,9 +395,9 @@ tag) are **both pinned to the supported fullsend release**
 (`@cc4fa1c5fce7d03ef1a0acff6d6d40d40aa9f208 # v0.52.0 as of 2026-10-28`, `fullsend_version: "v0.52.0"`), never the
 floating `@v0` tag — see [Updating fullsend (pin-and-bump)](#updating-fullsend-pin-and-bump) below.
 
-This `pull_request_target` trigger is the CI-side equivalent of the harness's own
-**CEL trigger**, which drives the `fullsend dispatch` path. The trigger is declared on
-the composing child `.fullsend/harness/verify-pr.yaml`:
+The workflow is the CI-side counterpart of the harness's own **CEL trigger**,
+which drives the `fullsend dispatch` path. The trigger is declared on the
+composing child `.fullsend/harness/verify-pr.yaml`:
 
 ```
 event.entity.kind == "change_proposal" &&
@@ -410,35 +415,41 @@ Pull Request custom field and proceeds only when the issue is status `Review` wi
 the `ai-generated-jira` label (ADR 0072 skip otherwise). This scopes automated
 review to sdlc-workflow-tracked PRs.
 
-#### Fork PRs (`pull_request_target` + `ok-to-test`)
+#### Manual dispatch (`workflow_dispatch`)
 
-The workflow triggers on **`pull_request_target`**, not `pull_request` (TC-6331).
-A `pull_request` run whose head branch lives on a **fork** gets no repo
+`fullsend-verify-pr.yml` is triggered only by **`workflow_dispatch`** with a
+required `pr_number` input (TC-7955):
+
+```
+gh workflow run fullsend-verify-pr.yml -f pr_number=<N>
+```
+
+GitHub blocks `pull_request_target` by default in public repositories (enforced
+2026-12-02) and this repo has no Actions event policy, so the previous
+`pull_request_target` trigger made every PR run startup-fail. `pull_request` is
+not a substitute: a run whose head branch lives on a **fork** gets no repo
 vars/secrets and no OIDC (`id-token`), so `vars.FULLSEND_MINT_URL` resolves empty
-and the mint step fails (`FULLSEND_MINT_URL is not set`). `pull_request_target`
-runs the **base-branch** version of the workflow with full access to upstream
-vars/secrets/OIDC, so a fork PR can dispatch (fullsend **ADR-0009**).
+and the mint step fails (`FULLSEND_MINT_URL is not set`), while a same-repo
+`pull_request` run would execute the PR-head workflow file with secrets. An
+Actions policy exception was rejected as a new trust surface. Dispatch requires
+write access, which is itself the gate.
 
-This is only safe because the workflow **never checks out or executes fork code**.
-It builds the dispatch matrix from `github.event` alone (`GITHUB_EVENT_PATH`, via
-`jq --argjson` — no shell interpolation of PR-controlled strings) and hands off to
-`reusable-dispatch.yml`, which does its own checkout/mint in base-repo context.
-That closes the classic `pull_request_target` "pwn request" credential-exfiltration
-hole.
+Safety properties that still hold:
 
-Defense-in-depth is an **`ok-to-test` maintainer-label gate**, modelled on
-fullsend's `docs/guides/dev/e2e-testing.md`:
+- The dispatched workflow copy is always the one on the **default branch**, so a
+  PR author cannot change the code that runs with secrets. `workflow_dispatch` is
+  registered from the default branch, so the trigger is usable only after this
+  workflow merges to `main`.
+- The workflow **never checks out or executes fork code**. It fetches the PR
+  metadata through the API by number and builds the dispatch matrix and
+  `event_payload` from that JSON (`jq --argjson` — no shell interpolation of
+  PR-controlled strings), then hands off to `reusable-dispatch.yml`, which does
+  its own checkout/mint in base-repo context.
 
-- **Same-repo (upstream) PRs** need no label — they already carry secrets/OIDC —
-  and run on `opened` / `synchronize` / `reopened`.
-- **Fork PRs** dispatch **only** when a maintainer applies the `ok-to-test` label
-  (the `labeled` trigger). A maintainer reviews the fork's code first, then labels.
-- The `remove-ok-to-test` job strips the label on every new push (`synchronize`)
-  to a fork PR, so new commits force re-review before the label — and thus another
-  verify-pr run — can be re-applied.
-
-There is **no longer an "upstream head branch required" constraint**: fork
-contributors open PRs normally, and a maintainer gates each run with the label.
+There is **no `ok-to-test` label gate** — the old `remove-ok-to-test` job is gone.
+Every PR, same-repo or fork, is verified when a maintainer dispatches it.
+Automatic triggering for every qualifying PR is the strategic TC-7956 v0.58
+migration.
 
 ### Variables and secrets (day-2 management)
 
@@ -777,26 +788,21 @@ untouched — the GitHub and GitLab deployments bump independently.
      OpenShell/runtime regression surfaces as `Failed to create sandbox` (v0.37.0's
      bundled OpenShell never reached readiness: `not ready after 2m0s`); a
      credential-model mismatch surfaces as a `host_files` validation error. Only
-     merge once a live run passes. Because `pull_request_target` always runs the
-     workflow copy on `main` (see **Fork PRs**), the bump PR itself still
-     dispatches on the **old** pins. To prove the new pins before merging, push
-     the bump branch to `RHEcosystemAppEng` (same-repo) and add a **temporary
+     merge once a live run passes. Because a dispatched run always executes the
+     workflow copy on `main` (see **Manual dispatch**), the bump PR itself still
+     runs on the **old** pins. To prove the new pins before merging, push the
+     bump branch to `RHEcosystemAppEng` (same-repo) and add a **temporary
      commit** with a copy of the workflow triggered on `pull_request`
      (types `opened`/`synchronize`/`reopened`, `branches: [main]`), with its own
-     `name:` and `concurrency` group and without the `ok-to-test` /
-     `remove-ok-to-test` logic. On a same-repo `pull_request` the
-     dispatch checks out the PR merge ref (`github.sha`), so the new `.fullsend/`
-     pins run against the bump PR itself once its Jira issue is in Review. Record
-     the run, then drop the temporary commit (force-push) before merging. The
-     `main` copy also starts on the old pins, but its agent job is cancelled:
-     reusable-dispatch's `harness-run` job has its own `concurrency` group
-     (agent + repo + PR number, `cancel-in-progress: true`) shared by both
-     copies, so only one verify-pr report is posted. Confirm in the run log that
-     the surviving `harness-run` is the temporary copy's (`fullsend version`
-     prints the new commit, `Image:` the new digest). **Race:** the `main` copy's
-     `harness-run` can start *last* and cancel the proof through that shared group
-     (seen on #363). Then cancel the `main` copy's run and re-run the proof with
-     `gh run rerun <proof-run-id> --failed`.
+     `name:` and `concurrency` group. On a same-repo `pull_request` the dispatch
+     checks out the PR merge ref (`github.sha`), so the new `.fullsend/` pins run
+     against the bump PR itself once its Jira issue is in Review. Record the run,
+     then drop the temporary commit (force-push) before merging. Do not dispatch
+     the `main` copy while the proof runs: reusable-dispatch's `harness-run` job
+     uses a shared `concurrency` group (agent + repo + status repo + PR number,
+     `cancel-in-progress: true`), so a concurrent manual dispatch would cancel
+     the proof. Confirm in the run log that `fullsend version` prints the new
+     commit and `Image:` the new digest.
    - **GitLab triage-security** — run a manual pipeline dispatch on a known
      Vulnerability issue and confirm it completes and produces its report.
    - Update the `## Prerequisites` CLI note if the local CLI must track CI.
@@ -909,8 +915,8 @@ silently alter run behaviour, cost, or latency.
 
 #### Pre-merge proof
 
-CI cannot self-prove a model change: verify-pr dispatches from `main`
-(`pull_request_target`) and Eval PR Run is a `workflow_run` that executes
+CI cannot self-prove a model change: verify-pr runs the workflow copy from
+`main` (manual dispatch) and Eval PR Run is a `workflow_run` that executes
 `run.py` from `main`. Prove each consumer explicitly:
 
 - **verify-pr** — the temporary `pull_request` workflow copy from
@@ -1181,15 +1187,17 @@ Epic D — see the sticky `verify-pr` reports on PRs #292, #293, and #294.
 ### E2E acceptance via CI dispatch (TC-6192)
 
 TC-5815 above proved the *agent*; TC-6192 proves the *CI-gated dispatch path* end
-to end: a qualifying PR triggers `.github/workflows/fullsend-verify-pr.yml`, the
-`wait-for-checks` job waits for the PR's other checks to reach a terminal state,
+to end: a qualifying PR triggered `.github/workflows/fullsend-verify-pr.yml`
+(automatic `pull_request_target` at the time; manual `workflow_dispatch` since
+TC-7955), the `wait-for-checks` job waits for the PR's other checks to reach a
+terminal state,
 and the `verify-pr` reusable-dispatch job then mints the review-role App token via
 OIDC and posts the report — whether CI passed or failed (TC-6180 Reqs 4, 6, 7).
 
 **Vehicle** — a throwaway PR **#300** (`tc-6192-e2e-acceptance` →
 `verify-pr-fullsend`, head branch on the **upstream** repo so `pull_request`
-secrets + OIDC are available — a fork head would get neither; this pre-TC-6331
-constraint is now lifted, see **Fork PRs**), qualified against
+secrets + OIDC were available — a fork head got neither under the then-current
+trigger; dispatch is manual now, see **Manual dispatch**), qualified against
 Jira task **TC-6254** (status `Review`, label `ai-generated-jira`, Git PR field =
 PR #300 URL). The Jira report comment is authored by the tier-1 Jira account
 configured for that run (**Marco Rizzi**).
