@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.3] - 2026-12-09
+
+### Fixed
+
+- `triage-security`: issues with no Jira remote links are accepted as a legitimate
+  "no remote links" result; the pre-script now requires the remotelink endpoint to return
+  a real JSON array via `jira-client get_remote_links --strict` (an empty array included) and
+  fails closed on a malformed or missing prefetch instead of coercing it to `[]`
+- `verify-pr`: the CI dispatch workflow no longer uses `pull_request_target` (blocked by
+  GitHub on public repositories); it is manually dispatched with a `pr_number` input,
+  privileged jobs skip non-`main` refs, the PR payload is passed through files instead of
+  env/args, and dispatch fails closed when the PR head moves during the CI wait
+
 ## [0.14.2] - 2026-12-01
 
 ### Changed
