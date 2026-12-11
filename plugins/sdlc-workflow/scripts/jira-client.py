@@ -10,12 +10,45 @@ Uses only Python stdlib - no external dependencies required.
 import json
 import os
 import re
+import socket
 import sys
+import time
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 from base64 import b64encode
 from typing import Dict, List, Optional, Any
+
+# The runner<->Atlassian-gateway path silently drops SYNs under burst load
+# (TC-8068); urlopen without a timeout then hangs forever, and one dropped
+# connection fails the whole pre-script. Cap connect/read at 30s and retry
+# connection-level failures with bounded linear backoff. HTTP errors
+# (4xx/5xx) propagate unchanged and are never retried.
+CONNECT_TIMEOUT_SECONDS = 30
+CONNECT_ATTEMPTS = 5
+CONNECT_BACKOFF_SECONDS = 2
+
+socket.setdefaulttimeout(CONNECT_TIMEOUT_SECONDS)
+
+
+def _open_with_retry(request):
+    """Open the request, retrying connection-level failures with backoff.
+
+    Raises the original error after CONNECT_ATTEMPTS attempts. HTTPError
+    (any status) is raised immediately without retrying.
+    """
+    for attempt in range(CONNECT_ATTEMPTS):
+        try:
+            return urlopen(request)
+        except HTTPError:
+            raise
+        except (URLError, TimeoutError, ConnectionError) as error:
+            if attempt == CONNECT_ATTEMPTS - 1:
+                raise
+            wait = CONNECT_BACKOFF_SECONDS * (attempt + 1)
+            reason = getattr(error, 'reason', error)
+            print(f"[retry] connection attempt {attempt + 1} failed ({reason}); retrying in {wait}s", file=sys.stderr)
+            time.sleep(wait)
 
 
 def get_credentials() -> tuple[str, Optional[str], str]:
@@ -110,7 +143,7 @@ def make_request(method: str, endpoint: str, data: Optional[Dict] = None) -> Dic
 
     # Execute with error handling
     try:
-        with urlopen(request) as response:
+        with _open_with_retry(request) as response:
             response_data = response.read().decode('utf-8')
             if response_data:
                 return json.loads(response_data)

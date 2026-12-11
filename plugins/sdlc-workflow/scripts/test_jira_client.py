@@ -13,6 +13,8 @@ import os
 import importlib.util
 
 import pytest
+from urllib.error import HTTPError, URLError
+from urllib.request import Request
 
 # Import jira-client.py dynamically (has hyphen in name)
 script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -1167,3 +1169,55 @@ def run_all_tests():
 
 if __name__ == '__main__':
     run_all_tests()
+
+
+def test_open_with_retry_succeeds_after_transient_failures(monkeypatch):
+    """Connection-level URLError is retried until the request succeeds."""
+    attempts = []
+
+    def flaky_urlopen(request):
+        attempts.append(request)
+        if len(attempts) < 3:
+            raise URLError("Connection refused")
+        return _FakeResponse({"ok": True})
+
+    monkeypatch.setattr(jira_client, "urlopen", flaky_urlopen)
+    monkeypatch.setattr(jira_client.time, "sleep", lambda _s: None)
+
+    result = jira_client._open_with_retry(Request("https://example.invalid/"))
+
+    assert result.__class__ is _FakeResponse
+    assert len(attempts) == 3
+
+
+def test_open_with_retry_gives_up_after_bounded_attempts(monkeypatch):
+    """Persistent connection failures raise after CONNECT_ATTEMPTS tries."""
+    attempts = []
+
+    def dead_urlopen(_request):
+        attempts.append(1)
+        raise URLError("Connection refused")
+
+    monkeypatch.setattr(jira_client, "urlopen", dead_urlopen)
+    monkeypatch.setattr(jira_client.time, "sleep", lambda _s: None)
+
+    with pytest.raises(URLError):
+        jira_client._open_with_retry(Request("https://example.invalid/"))
+
+    assert len(attempts) == jira_client.CONNECT_ATTEMPTS
+
+
+def test_open_with_retry_does_not_retry_http_errors(monkeypatch):
+    """HTTP errors (4xx/5xx) propagate immediately without retrying."""
+    attempts = []
+
+    def http_error_urlopen(_request):
+        attempts.append(1)
+        raise HTTPError("https://example.invalid/", 429, "Too Many Requests", {}, None)
+
+    monkeypatch.setattr(jira_client, "urlopen", http_error_urlopen)
+
+    with pytest.raises(HTTPError):
+        jira_client._open_with_retry(Request("https://example.invalid/"))
+
+    assert len(attempts) == 1
