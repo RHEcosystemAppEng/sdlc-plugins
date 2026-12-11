@@ -1189,6 +1189,16 @@ def main(argv=None):
             result = parse_security_configuration(_read_text(args.claude_md, "CLAUDE.md"))
     except (EvidenceError, json.JSONDecodeError, subprocess.CalledProcessError) as error:
         print("ERROR: {}".format(error), file=sys.stderr)
+        if isinstance(error, subprocess.CalledProcessError):
+            # Surface the child's own diagnostics: without this the wrapped
+            # jira-client.py output (e.g. "Connection error: ...") is silently
+            # dropped and a dispatch failure is undebuggable.
+            stderr = (error.stderr or "").strip()
+            stdout = (error.stdout or "").strip()
+            if stderr:
+                print("child stderr: {}".format(stderr), file=sys.stderr)
+            if stdout:
+                print("child stdout: {}".format(stdout), file=sys.stderr)
         return 1
     json.dump(result, sys.stdout, indent=2)
     sys.stdout.write("\n")
