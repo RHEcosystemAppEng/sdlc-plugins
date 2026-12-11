@@ -30,16 +30,33 @@ CONNECT_BACKOFF_SECONDS = 2
 
 socket.setdefaulttimeout(CONNECT_TIMEOUT_SECONDS)
 
+# Methods that are safe to retry: HTTP semantics (GET/HEAD/PUT/DELETE).
+# POST is only retried when it is read-only (search/jql); write POSTs are
+# not retried after connection failures, since Jira may have processed the
+# request before the response was lost and retrying would duplicate the
+# action (create_issue, add_comment, transition, issueLink).
+IDEMPOTENT_METHODS = {"GET", "HEAD", "PUT", "DELETE"}
+READ_ONLY_POST_ENDPOINTS = ("search/jql",)
 
-def _open_with_retry(request):
-    """Open the request, retrying connection-level failures with backoff.
 
-    Raises the original error after CONNECT_ATTEMPTS attempts. HTTPError
-    (any status) is raised immediately without retrying.
+def _is_retryable(method: str, endpoint: str) -> bool:
+    if method in IDEMPOTENT_METHODS:
+        return True
+    return method == "POST" and any(endpoint.startswith(prefix) for prefix in READ_ONLY_POST_ENDPOINTS)
+
+
+def _read_with_retry(request) -> str:
+    """Open and read the full body, retrying connection-level failures.
+
+    Keeps the body read inside the retry loop so a connection that stalls or
+    drops mid-response is retried as a transient connection failure rather
+    than escaping as an unhandled error. HTTPError (any status) is raised
+    immediately without retrying.
     """
     for attempt in range(CONNECT_ATTEMPTS):
         try:
-            return urlopen(request)
+            with urlopen(request) as response:
+                return response.read().decode('utf-8')
         except HTTPError:
             raise
         except (URLError, TimeoutError, ConnectionError) as error:
@@ -143,11 +160,14 @@ def make_request(method: str, endpoint: str, data: Optional[Dict] = None) -> Dic
 
     # Execute with error handling
     try:
-        with _open_with_retry(request) as response:
-            response_data = response.read().decode('utf-8')
-            if response_data:
-                return json.loads(response_data)
-            return {}
+        if _is_retryable(method, endpoint):
+            response_data = _read_with_retry(request)
+        else:
+            with urlopen(request) as response:
+                response_data = response.read().decode('utf-8')
+        if response_data:
+            return json.loads(response_data)
+        return {}
     except HTTPError as e:
         handle_http_error(e)
         sys.exit(1)

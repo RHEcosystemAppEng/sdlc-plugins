@@ -1119,6 +1119,156 @@ def test_get_remote_links_default_coerces_a_falsey_response(monkeypatch):
     assert jira_client.get_remote_links("TC-1") == []
 
 
+class _NoSleep:
+    """Stand-in for the time module: makes retry backoff instant."""
+
+    @staticmethod
+    def sleep(_seconds):
+        return None
+
+
+class _swap:
+    """Minimal attribute-swap context manager (no pytest fixtures needed)."""
+
+    def __init__(self, **attrs):
+        self._attrs = attrs
+
+    def __enter__(self):
+        self._original = {key: getattr(jira_client, key) for key in self._attrs}
+        for key, value in self._attrs.items():
+            setattr(jira_client, key, value)
+
+    def __exit__(self, *_exc):
+        for key, value in self._original.items():
+            setattr(jira_client, key, value)
+        return False
+
+
+def _with_env(env, fn):
+    """Run fn with the given env vars set, restoring os.environ afterwards."""
+    original = {key: os.environ.get(key) for key in env}
+    os.environ.update(env)
+    try:
+        return fn()
+    finally:
+        for key, value in original.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+def test_read_with_retry_succeeds_after_transient_failures():
+    """Connection-level URLError is retried until the body is read."""
+    attempts = []
+
+    def flaky_urlopen(request):
+        attempts.append(request)
+        if len(attempts) < 3:
+            raise URLError("Connection refused")
+        return _FakeResponse({"ok": True})
+
+    def call():
+        with _swap(urlopen=flaky_urlopen):
+            return jira_client._read_with_retry(Request("https://example.invalid/"))
+
+    result = _with_env({"JIRA_SERVER_URL": "https://example.invalid", "JIRA_API_TOKEN": "token"}, call)
+    assert json.loads(result) == {"ok": True}
+    assert len(attempts) == 3
+
+
+def test_read_with_retry_gives_up_after_bounded_attempts():
+    """Persistent connection failures raise after CONNECT_ATTEMPTS tries."""
+    attempts = []
+
+    def dead_urlopen(_request):
+        attempts.append(1)
+        raise URLError("Connection refused")
+
+    def call():
+        with _swap(urlopen=dead_urlopen, time=_NoSleep):
+            return jira_client._read_with_retry(Request("https://example.invalid/"))
+
+    try:
+        _with_env({"JIRA_SERVER_URL": "https://example.invalid", "JIRA_API_TOKEN": "token"}, call)
+        assert False, "expected URLError"
+    except URLError:
+        pass
+    assert len(attempts) == jira_client.CONNECT_ATTEMPTS
+
+
+def test_read_with_retry_does_not_retry_http_errors():
+    """HTTP errors (4xx/5xx) propagate immediately without retrying."""
+    attempts = []
+
+    def http_error_urlopen(_request):
+        attempts.append(1)
+        raise HTTPError("https://example.invalid/", 429, "Too Many Requests", {}, None)
+
+    def call():
+        with _swap(urlopen=http_error_urlopen):
+            return jira_client._read_with_retry(Request("https://example.invalid/"))
+
+    try:
+        _with_env({"JIRA_SERVER_URL": "https://example.invalid", "JIRA_API_TOKEN": "token"}, call)
+        assert False, "expected HTTPError"
+    except HTTPError:
+        pass
+    assert len(attempts) == 1
+
+
+def test_is_retryable_scopes_to_idempotent_methods_and_search():
+    """Write POSTs are never retried; GET/HEAD/PUT/DELETE and search/jql are."""
+    assert jira_client._is_retryable("GET", "issue/TC-1")
+    assert jira_client._is_retryable("HEAD", "serverInfo")
+    assert jira_client._is_retryable("PUT", "issue/TC-1")
+    assert jira_client._is_retryable("DELETE", "issueLink/1")
+    assert jira_client._is_retryable("POST", "search/jql")
+    assert not jira_client._is_retryable("POST", "issue")
+    assert not jira_client._is_retryable("POST", "issue/TC-1/comment")
+    assert not jira_client._is_retryable("POST", "issue/TC-1/transitions")
+    assert not jira_client._is_retryable("POST", "issueLink")
+
+
+def test_write_post_is_not_retried_after_connection_failure():
+    """A write POST fails fast without duplicating the action."""
+    attempts = []
+
+    def dead_urlopen(_request):
+        attempts.append(1)
+        raise URLError("Connection refused")
+
+    def run():
+        with _swap(urlopen=dead_urlopen, time=_NoSleep):
+            try:
+                jira_client.make_request("POST", "issue", {"fields": {}})
+                return False
+            except SystemExit:
+                return True
+
+    assert _with_env({"JIRA_SERVER_URL": "https://example.invalid", "JIRA_API_TOKEN": "token"}, run)
+    assert len(attempts) == 1
+
+
+def test_search_jql_is_retried_after_connection_failure():
+    """The read-only search POST is retried on connection drops."""
+    attempts = []
+
+    def flaky_urlopen(_request):
+        attempts.append(1)
+        if len(attempts) < 3:
+            raise URLError("Connection refused")
+        return _FakeResponse({"issues": [{"key": "TC-1"}], "nextPageToken": None})
+
+    def run():
+        with _swap(urlopen=flaky_urlopen, time=_NoSleep):
+            return jira_client.search_jql("project = TC")
+
+    result = _with_env({"JIRA_SERVER_URL": "https://example.invalid", "JIRA_API_TOKEN": "token"}, run)
+    assert isinstance(result, dict)
+    assert len(attempts) == 3
+
+
 def run_all_tests():
     """Run all tests and report results."""
     tests = [
@@ -1142,6 +1292,12 @@ def run_all_tests():
         test_create_issue_all_optional_fields_together,
         test_create_issue_fix_versions_filters_empty_names,
         test_create_issue_fails_fast_on_empty_issue_type,
+        test_read_with_retry_succeeds_after_transient_failures,
+        test_read_with_retry_gives_up_after_bounded_attempts,
+        test_read_with_retry_does_not_retry_http_errors,
+        test_is_retryable_scopes_to_idempotent_methods_and_search,
+        test_write_post_is_not_retried_after_connection_failure,
+        test_search_jql_is_retried_after_connection_failure,
     ]
 
     failed = []
@@ -1169,55 +1325,3 @@ def run_all_tests():
 
 if __name__ == '__main__':
     run_all_tests()
-
-
-def test_open_with_retry_succeeds_after_transient_failures(monkeypatch):
-    """Connection-level URLError is retried until the request succeeds."""
-    attempts = []
-
-    def flaky_urlopen(request):
-        attempts.append(request)
-        if len(attempts) < 3:
-            raise URLError("Connection refused")
-        return _FakeResponse({"ok": True})
-
-    monkeypatch.setattr(jira_client, "urlopen", flaky_urlopen)
-    monkeypatch.setattr(jira_client.time, "sleep", lambda _s: None)
-
-    result = jira_client._open_with_retry(Request("https://example.invalid/"))
-
-    assert result.__class__ is _FakeResponse
-    assert len(attempts) == 3
-
-
-def test_open_with_retry_gives_up_after_bounded_attempts(monkeypatch):
-    """Persistent connection failures raise after CONNECT_ATTEMPTS tries."""
-    attempts = []
-
-    def dead_urlopen(_request):
-        attempts.append(1)
-        raise URLError("Connection refused")
-
-    monkeypatch.setattr(jira_client, "urlopen", dead_urlopen)
-    monkeypatch.setattr(jira_client.time, "sleep", lambda _s: None)
-
-    with pytest.raises(URLError):
-        jira_client._open_with_retry(Request("https://example.invalid/"))
-
-    assert len(attempts) == jira_client.CONNECT_ATTEMPTS
-
-
-def test_open_with_retry_does_not_retry_http_errors(monkeypatch):
-    """HTTP errors (4xx/5xx) propagate immediately without retrying."""
-    attempts = []
-
-    def http_error_urlopen(_request):
-        attempts.append(1)
-        raise HTTPError("https://example.invalid/", 429, "Too Many Requests", {}, None)
-
-    monkeypatch.setattr(jira_client, "urlopen", http_error_urlopen)
-
-    with pytest.raises(HTTPError):
-        jira_client._open_with_retry(Request("https://example.invalid/"))
-
-    assert len(attempts) == 1
