@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   non-zero, the captured child stderr/stdout is now printed to the job log instead of being
   discarded, so a failing dispatch logs the underlying error (e.g. `Connection error: ...`)
   rather than only the bare `Command ... returned non-zero exit status 1`
+- `triage-security`: `jira-client.py` now caps every request at a 30s connect/read timeout and
+  retries connection-level failures (e.g. `[Errno 110] Connection timed out` on dropped SYNs, as
+  observed from the fullsend runner toward the Atlassian API gateway since 2026-12-10) with bounded
+  linear backoff; HTTP 4xx/5xx responses are never retried
 
 
 ## [0.14.3] - 2026-12-09
