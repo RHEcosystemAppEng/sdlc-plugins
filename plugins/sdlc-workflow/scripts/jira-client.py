@@ -10,12 +10,62 @@ Uses only Python stdlib - no external dependencies required.
 import json
 import os
 import re
+import socket
 import sys
+import time
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 from base64 import b64encode
 from typing import Dict, List, Optional, Any
+
+# The runner<->Atlassian-gateway path silently drops SYNs under burst load
+# (TC-8068); urlopen without a timeout then hangs forever, and one dropped
+# connection fails the whole pre-script. Cap connect/read at 30s and retry
+# connection-level failures with bounded linear backoff. HTTP errors
+# (4xx/5xx) propagate unchanged and are never retried.
+CONNECT_TIMEOUT_SECONDS = 30
+CONNECT_ATTEMPTS = 5
+CONNECT_BACKOFF_SECONDS = 2
+
+socket.setdefaulttimeout(CONNECT_TIMEOUT_SECONDS)
+
+# Methods that are safe to retry: HTTP semantics (GET/HEAD/PUT/DELETE).
+# POST is only retried when it is read-only (search/jql); write POSTs are
+# not retried after connection failures, since Jira may have processed the
+# request before the response was lost and retrying would duplicate the
+# action (create_issue, add_comment, transition, issueLink).
+IDEMPOTENT_METHODS = {"GET", "HEAD", "PUT", "DELETE"}
+READ_ONLY_POST_ENDPOINTS = ("search/jql",)
+
+
+def _is_retryable(method: str, endpoint: str) -> bool:
+    if method in IDEMPOTENT_METHODS:
+        return True
+    return method == "POST" and any(endpoint.startswith(prefix) for prefix in READ_ONLY_POST_ENDPOINTS)
+
+
+def _read_with_retry(request) -> str:
+    """Open and read the full body, retrying connection-level failures.
+
+    Keeps the body read inside the retry loop so a connection that stalls or
+    drops mid-response is retried as a transient connection failure rather
+    than escaping as an unhandled error. HTTPError (any status) is raised
+    immediately without retrying.
+    """
+    for attempt in range(CONNECT_ATTEMPTS):
+        try:
+            with urlopen(request) as response:
+                return response.read().decode('utf-8')
+        except HTTPError:
+            raise
+        except (URLError, TimeoutError, ConnectionError) as error:
+            if attempt == CONNECT_ATTEMPTS - 1:
+                raise
+            wait = CONNECT_BACKOFF_SECONDS * (attempt + 1)
+            reason = getattr(error, 'reason', error)
+            print(f"[retry] connection attempt {attempt + 1} failed ({reason}); retrying in {wait}s", file=sys.stderr)
+            time.sleep(wait)
 
 
 def get_credentials() -> tuple[str, Optional[str], str]:
@@ -110,11 +160,14 @@ def make_request(method: str, endpoint: str, data: Optional[Dict] = None) -> Dic
 
     # Execute with error handling
     try:
-        with urlopen(request) as response:
-            response_data = response.read().decode('utf-8')
-            if response_data:
-                return json.loads(response_data)
-            return {}
+        if _is_retryable(method, endpoint):
+            response_data = _read_with_retry(request)
+        else:
+            with urlopen(request) as response:
+                response_data = response.read().decode('utf-8')
+        if response_data:
+            return json.loads(response_data)
+        return {}
     except HTTPError as e:
         handle_http_error(e)
         sys.exit(1)

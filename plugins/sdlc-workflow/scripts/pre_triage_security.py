@@ -870,8 +870,14 @@ def _linked_remediation_tasks(related, configuration, fetched):
         if key not in fetched:
             try:
                 fetched[key] = _jira_client("get_issue", key, "--fields", "*all")
-            except subprocess.CalledProcessError:
+            except subprocess.CalledProcessError as error:
                 # A deleted or permission-restricted link must not abort every poll.
+                # Still log the child's diagnostics so an operator can see why
+                # the linked issue was skipped.
+                stderr = (error.stderr or "").strip() if isinstance(error.stderr, str) else ""
+                stdout = (error.stdout or "").strip() if isinstance(error.stdout, str) else ""
+                detail = stderr or stdout or str(error)
+                print("WARNING: skipping linked issue {}: {}".format(key, detail), file=sys.stderr)
                 continue
         issue = fetched[key]
         # Jira returns the current key for a moved issue, so only the requested
@@ -1189,6 +1195,16 @@ def main(argv=None):
             result = parse_security_configuration(_read_text(args.claude_md, "CLAUDE.md"))
     except (EvidenceError, json.JSONDecodeError, subprocess.CalledProcessError) as error:
         print("ERROR: {}".format(error), file=sys.stderr)
+        if isinstance(error, subprocess.CalledProcessError):
+            # Surface the child's own diagnostics: without this the wrapped
+            # jira-client.py output (e.g. "Connection error: ...") is silently
+            # dropped and a dispatch failure is undebuggable.
+            stderr = (error.stderr or "").strip()
+            stdout = (error.stdout or "").strip()
+            if stderr:
+                print("child stderr: {}".format(stderr), file=sys.stderr)
+            if stdout:
+                print("child stdout: {}".format(stdout), file=sys.stderr)
         return 1
     json.dump(result, sys.stdout, indent=2)
     sys.stdout.write("\n")
